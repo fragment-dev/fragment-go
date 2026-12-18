@@ -1364,6 +1364,7 @@ mutation CreatePayment(
         currency {
           code
         }
+        rail
         refundedAmount
         refunds {
           nodes {
@@ -1416,6 +1417,7 @@ mutation RetryPayment(
         currency {
           code
         }
+        rail
         refundedAmount
         refunds {
           nodes {
@@ -1472,6 +1474,7 @@ mutation RefundPayment(
         currency {
           code
         }
+        rail
         refundedAmount
         refunds {
           nodes {
@@ -1507,6 +1510,7 @@ query GetPayment($ik: SafeString!, $ledgerIk: SafeString!) {
       name
       precision
     }
+    rail
     status
     type
     typeVersion
@@ -1542,6 +1546,7 @@ query ListPayments(
         currency {
           code
         }
+        rail
         status
         type
         typeVersion
@@ -1576,7 +1581,9 @@ query ListPaymentMethods(
   $last: Int
 ) {
   paymentMethods(
-    filter: { user: { email: { equalTo: $email }, ledger: { ik: $ledgerIk } } }
+    filter: {
+      owner: { user: { email: { equalTo: $email }, ledger: { ik: $ledgerIk } } }
+    }
     after: $after
     first: $first
     before: $before
@@ -1602,6 +1609,44 @@ query ListPaymentMethods(
   }
 }
 
+query ListPaymentMethodsByOwner(
+  $owner: OwnerFilter!
+  $after: String
+  $first: Int
+  $before: String
+  $last: Int
+) {
+  paymentMethods(
+    filter: { owner: $owner }
+    after: $after
+    first: $first
+    before: $before
+    last: $last
+  ) {
+    nodes {
+      __typename
+      id
+      created
+      ... on CardPaymentMethod {
+        brand
+        last4
+        expiryMonth
+        expiryYear
+      }
+      ... on BankAccountPaymentMethod {
+        bankName
+        last4
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+      hasPreviousPage
+      startCursor
+    }
+  }
+}
+
 query GetPaymentMethod($id: ID!) {
   paymentMethod(paymentMethod: { id: $id }) {
     __typename
@@ -1612,6 +1657,10 @@ query GetPaymentMethod($id: ID!) {
       last4
       expiryMonth
       expiryYear
+    }
+    ... on BankAccountPaymentMethod {
+      bankName
+      last4
     }
   }
 }
@@ -1707,6 +1756,234 @@ query GetPaymentMethodSetup($ik: SafeString!, $ledgerIk: SafeString!) {
         expiryMonth
         expiryYear
       }
+    }
+  }
+}
+
+mutation CreatePaymentRoute(
+  $ik: SafeString!
+  $ledger: LedgerMatchInput!
+  $paymentRoute: CreatePaymentRouteInput!
+) {
+  createPaymentRoute(ik: $ik, ledger: $ledger, paymentRoute: $paymentRoute) {
+    __typename
+    ... on CreatePaymentRouteResult {
+      isIkReplay
+      paymentRoute {
+        id
+        ik
+        status
+        type
+        typeVersion
+        parameters
+        created
+        tags {
+          key
+          value
+        }
+      }
+    }
+    ... on BadRequestError {
+      code
+      message
+      retryable
+    }
+    ... on InternalError {
+      code
+      message
+      retryable
+    }
+  }
+}
+
+query GetPaymentRoute($paymentRoute: PaymentRouteMatchInput!) {
+  paymentRoute(paymentRoute: $paymentRoute) {
+    id
+    ik
+    status
+    type
+    typeVersion
+    parameters
+    created
+    tags {
+      key
+      value
+    }
+    achReceivingDetails {
+      accountNumber
+      routingNumber
+      bankName
+    }
+  }
+}
+
+mutation SimulatePayment($ik: SafeString!, $payment: SimulatePaymentInput!) {
+  simulatePayment(ik: $ik, payment: $payment) {
+    __typename
+    ... on SimulatePaymentResult {
+      status
+    }
+    ... on BadRequestError {
+      code
+      message
+      retryable
+    }
+    ... on InternalError {
+      code
+      message
+      retryable
+    }
+  }
+}
+
+mutation ReconcilePayment(
+  $payment: PaymentMatchInput!
+  $paymentType: SafeString!
+  $typeVersion: Int!
+  $parameters: JSON
+) {
+  reconcilePayment(
+    payment: $payment
+    paymentType: $paymentType
+    typeVersion: $typeVersion
+    parameters: $parameters
+  ) {
+    __typename
+    ... on ReconcilePaymentResult {
+      isIkReplay
+      payment {
+        id
+        ik
+        status
+        type
+        typeVersion
+        amount
+        currency {
+          code
+        }
+        rail
+      }
+      newLedgerEntry {
+        ik
+        id
+        created
+        posted
+        type
+        description
+        hidden
+        lines {
+          nodes {
+            id
+            amount
+            account {
+              path
+            }
+          }
+        }
+      }
+      reversedLedgerEntry {
+        ik
+        id
+        created
+        posted
+        type
+        description
+        hidden
+        lines {
+          nodes {
+            id
+            amount
+            account {
+              path
+            }
+          }
+        }
+      }
+      reversingLedgerEntry {
+        ik
+        id
+        created
+        posted
+        type
+        description
+        hidden
+        lines {
+          nodes {
+            id
+            amount
+            account {
+              path
+            }
+          }
+        }
+      }
+    }
+    ... on BadRequestError {
+      code
+      message
+      retryable
+    }
+    ... on InternalError {
+      code
+      message
+      retryable
+    }
+  }
+}
+
+mutation CreateWebhookSubscription($url: String!) {
+  createWebhookSubscription(input: { url: $url }) {
+    __typename
+    ... on CreateWebhookSubscriptionResult {
+      signingSecret
+      subscription {
+        id
+        url
+        created
+      }
+    }
+    ... on BadRequestError {
+      code
+      message
+      retryable
+    }
+    ... on InternalError {
+      code
+      message
+      retryable
+    }
+  }
+}
+
+query ListWebhookSubscriptions($after: String, $first: Int) {
+  webhookSubscriptions(after: $after, first: $first) {
+    nodes {
+      id
+      url
+      created
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+mutation DeleteWebhookSubscription($id: ID!) {
+  deleteWebhookSubscription(id: $id) {
+    __typename
+    ... on DeleteWebhookSubscriptionResult {
+      success
+    }
+    ... on BadRequestError {
+      code
+      message
+      retryable
+    }
+    ... on InternalError {
+      code
+      message
+      retryable
     }
   }
 }
