@@ -1085,7 +1085,7 @@ func (v *AddLedgerEntryRuntimeResponse) __premarshalJSON() (*__premarshalAddLedg
 	return &retval, nil
 }
 
-// Used to configure the write-consistency of a Ledger Account's balance. See [Configure consistency](https://fragment.dev/guides/configure-consistency).
+// Used to configure the write-consistency of a Ledger Account's balance. See [Configure consistency](https://fragment.dev/docs/configure-consistency).
 type BalanceUpdateConsistencyMode string
 
 const (
@@ -1105,7 +1105,7 @@ type ChartOfAccountsInput struct {
 	// The default consistency configuration for all Ledger Accounts in this Schema.
 	// If a Ledger Account does not specify its own consistency configuration, it will use the default values provided here.
 	//
-	// See [Configure consistency](https://fragment.dev/guides/configure-consistency).
+	// See [Configure consistency](https://fragment.dev/docs/configure-consistency).
 	DefaultConsistencyConfig *LedgerAccountConsistencyConfigInput `json:"defaultConsistencyConfig"`
 	// The default currency of each Ledger Account in the Chart Of Accounts.
 	// It must be provided if `defaultCurrencyMode` is set to `single`.
@@ -1597,7 +1597,7 @@ func (v *CreateCustomLinkCreateCustomLinkInternalError) GetRetryable() bool { re
 
 // CreateCustomLinkResponse is returned by CreateCustomLink on success.
 type CreateCustomLinkResponse struct {
-	// Custom Links let you integrate external systems that don't have native support. See [Custom Links](https://fragment.dev/guides/sync-payments#custom-link)
+	// Custom Links let you integrate external systems that don't have native support. See [Custom Links](https://fragment.dev/docs/sync-payments#custom-link)
 	CreateCustomLink CreateCustomLinkCreateCustomLinkCreateCustomLinkResponse `json:"-"`
 }
 
@@ -2103,9 +2103,9 @@ func (v *CreatePaymentCreatePaymentCreatePaymentResult) GetPayment() CreatePayme
 type CreatePaymentCreatePaymentCreatePaymentResultPayment struct {
 	// The ID of this Payment.
 	Id string `json:"id"`
-	// The [Idempotency Key](https://fragment.dev/api-reference/api-overview#idempotency) the Payment was created with.
+	// The [Idempotency Key](https://fragment.dev/api-reference/api-overview#idempotency) the Payment was created with. FRAGMENT generates an opaque one for a received Payment.
 	Ik string `json:"ik"`
-	// The credential the payments SDK presents to `confirmPayment`.
+	// The credential the payments SDK presents to `confirmPayment`. `NOT_PRESENT` on a Payment the payments SDK cannot confirm.
 	ClientSecret string `json:"clientSecret"`
 	// The status of this Payment.
 	Status PaymentStatus `json:"status"`
@@ -2115,6 +2115,8 @@ type CreatePaymentCreatePaymentCreatePaymentResultPayment struct {
 	Mode PaymentMode `json:"mode"`
 	// The currency this Payment is denominated in.
 	Currency CreatePaymentCreatePaymentCreatePaymentResultPaymentCurrency `json:"currency"`
+	// The payment network this Payment moves money over.
+	Rail PaymentRail `json:"rail"`
 	// The amount refunded from this Payment, in whole cents.
 	RefundedAmount string `json:"refundedAmount"`
 	// The Payment's refunds, newest first.
@@ -2147,6 +2149,9 @@ func (v *CreatePaymentCreatePaymentCreatePaymentResultPayment) GetMode() Payment
 func (v *CreatePaymentCreatePaymentCreatePaymentResultPayment) GetCurrency() CreatePaymentCreatePaymentCreatePaymentResultPaymentCurrency {
 	return v.Currency
 }
+
+// GetRail returns CreatePaymentCreatePaymentCreatePaymentResultPayment.Rail, and is useful for accessing the field via an interface.
+func (v *CreatePaymentCreatePaymentCreatePaymentResultPayment) GetRail() PaymentRail { return v.Rail }
 
 // GetRefundedAmount returns CreatePaymentCreatePaymentCreatePaymentResultPayment.RefundedAmount, and is useful for accessing the field via an interface.
 func (v *CreatePaymentCreatePaymentCreatePaymentResultPayment) GetRefundedAmount() string {
@@ -2569,10 +2574,11 @@ func (v *CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetu
 // CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethod includes the requested fields of the GraphQL interface PaymentMethod.
 //
 // CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethod is implemented by the following types:
+// CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodBankAccountPaymentMethod
 // CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodCardPaymentMethod
 // The GraphQL type's documentation follows.
 //
-// A payment method saved for a User.
+// A saved payment method.
 type CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethod interface {
 	implementsGraphQLInterfaceCreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethod()
 	// GetTypename returns the receiver's concrete GraphQL type-name (see interface doc for possible values).
@@ -2589,6 +2595,8 @@ type CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupRes
 	GetCreated() string
 }
 
+func (v *CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodBankAccountPaymentMethod) implementsGraphQLInterfaceCreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethod() {
+}
 func (v *CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodCardPaymentMethod) implementsGraphQLInterfaceCreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethod() {
 }
 
@@ -2606,6 +2614,9 @@ func __unmarshalCreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMet
 	}
 
 	switch tn.TypeName {
+	case "BankAccountPaymentMethod":
+		*v = new(CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodBankAccountPaymentMethod)
+		return json.Unmarshal(b, *v)
 	case "CardPaymentMethod":
 		*v = new(CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodCardPaymentMethod)
 		return json.Unmarshal(b, *v)
@@ -2622,6 +2633,14 @@ func __marshalCreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMetho
 
 	var typename string
 	switch v := (*v).(type) {
+	case *CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodBankAccountPaymentMethod:
+		typename = "BankAccountPaymentMethod"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodBankAccountPaymentMethod
+		}{typename, v}
+		return json.Marshal(result)
 	case *CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodCardPaymentMethod:
 		typename = "CardPaymentMethod"
 
@@ -2638,10 +2657,37 @@ func __marshalCreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMetho
 	}
 }
 
+// CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodBankAccountPaymentMethod includes the requested fields of the GraphQL type BankAccountPaymentMethod.
+// The GraphQL type's documentation follows.
+//
+// A saved bank account that payouts can go to. A bank account is always owned by an Entity, the Ledger's `platform_entity`.
+type CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodBankAccountPaymentMethod struct {
+	Typename *string `json:"__typename"`
+	// FRAGMENT ID of the saved Payment Method.
+	Id string `json:"id"`
+	// When the payment method was saved.
+	Created string `json:"created"`
+}
+
+// GetTypename returns CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodBankAccountPaymentMethod.Typename, and is useful for accessing the field via an interface.
+func (v *CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodBankAccountPaymentMethod) GetTypename() *string {
+	return v.Typename
+}
+
+// GetId returns CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodBankAccountPaymentMethod.Id, and is useful for accessing the field via an interface.
+func (v *CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodBankAccountPaymentMethod) GetId() string {
+	return v.Id
+}
+
+// GetCreated returns CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodBankAccountPaymentMethod.Created, and is useful for accessing the field via an interface.
+func (v *CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodBankAccountPaymentMethod) GetCreated() string {
+	return v.Created
+}
+
 // CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodCardPaymentMethod includes the requested fields of the GraphQL type CardPaymentMethod.
 // The GraphQL type's documentation follows.
 //
-// A saved card.
+// A saved card. A card is always owned by a User.
 type CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodCardPaymentMethod struct {
 	Typename *string `json:"__typename"`
 	// FRAGMENT ID of the saved Payment Method.
@@ -2870,6 +2916,623 @@ func (v *CreatePaymentResponse) __premarshalJSON() (*__premarshalCreatePaymentRe
 		if err != nil {
 			return nil, fmt.Errorf(
 				"unable to marshal CreatePaymentResponse.CreatePayment: %w", err)
+		}
+	}
+	return &retval, nil
+}
+
+// CreatePaymentRouteCreatePaymentRouteBadRequestError includes the requested fields of the GraphQL type BadRequestError.
+// The GraphQL type's documentation follows.
+//
+// Equivalent to an HTTP 400 - request either has missing or incorrect data
+type CreatePaymentRouteCreatePaymentRouteBadRequestError struct {
+	Typename *string `json:"__typename"`
+	// The status code of error. For example, 'ledger_not_found'.
+	Code string `json:"code"`
+	// The error message
+	Message string `json:"message"`
+	// Whether or not the operation is retryable
+	Retryable bool `json:"retryable"`
+}
+
+// GetTypename returns CreatePaymentRouteCreatePaymentRouteBadRequestError.Typename, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteBadRequestError) GetTypename() *string {
+	return v.Typename
+}
+
+// GetCode returns CreatePaymentRouteCreatePaymentRouteBadRequestError.Code, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteBadRequestError) GetCode() string { return v.Code }
+
+// GetMessage returns CreatePaymentRouteCreatePaymentRouteBadRequestError.Message, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteBadRequestError) GetMessage() string { return v.Message }
+
+// GetRetryable returns CreatePaymentRouteCreatePaymentRouteBadRequestError.Retryable, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteBadRequestError) GetRetryable() bool { return v.Retryable }
+
+// CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse includes the requested fields of the GraphQL interface CreatePaymentRouteResponse.
+//
+// CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse is implemented by the following types:
+// CreatePaymentRouteCreatePaymentRouteBadRequestError
+// CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResult
+// CreatePaymentRouteCreatePaymentRouteInternalError
+type CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse interface {
+	implementsGraphQLInterfaceCreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse()
+	// GetTypename returns the receiver's concrete GraphQL type-name (see interface doc for possible values).
+	GetTypename() *string
+}
+
+func (v *CreatePaymentRouteCreatePaymentRouteBadRequestError) implementsGraphQLInterfaceCreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse() {
+}
+func (v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResult) implementsGraphQLInterfaceCreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse() {
+}
+func (v *CreatePaymentRouteCreatePaymentRouteInternalError) implementsGraphQLInterfaceCreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse() {
+}
+
+func __unmarshalCreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse(b []byte, v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse) error {
+	if string(b) == "null" {
+		return nil
+	}
+
+	var tn struct {
+		TypeName string `json:"__typename"`
+	}
+	err := json.Unmarshal(b, &tn)
+	if err != nil {
+		return err
+	}
+
+	switch tn.TypeName {
+	case "BadRequestError":
+		*v = new(CreatePaymentRouteCreatePaymentRouteBadRequestError)
+		return json.Unmarshal(b, *v)
+	case "CreatePaymentRouteResult":
+		*v = new(CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResult)
+		return json.Unmarshal(b, *v)
+	case "InternalError":
+		*v = new(CreatePaymentRouteCreatePaymentRouteInternalError)
+		return json.Unmarshal(b, *v)
+	case "":
+		return fmt.Errorf(
+			"response was missing CreatePaymentRouteResponse.__typename")
+	default:
+		return fmt.Errorf(
+			`unexpected concrete type for CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse: "%v"`, tn.TypeName)
+	}
+}
+
+func __marshalCreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse(v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse) ([]byte, error) {
+
+	var typename string
+	switch v := (*v).(type) {
+	case *CreatePaymentRouteCreatePaymentRouteBadRequestError:
+		typename = "BadRequestError"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*CreatePaymentRouteCreatePaymentRouteBadRequestError
+		}{typename, v}
+		return json.Marshal(result)
+	case *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResult:
+		typename = "CreatePaymentRouteResult"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResult
+		}{typename, v}
+		return json.Marshal(result)
+	case *CreatePaymentRouteCreatePaymentRouteInternalError:
+		typename = "InternalError"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*CreatePaymentRouteCreatePaymentRouteInternalError
+		}{typename, v}
+		return json.Marshal(result)
+	case nil:
+		return []byte("null"), nil
+	default:
+		return nil, fmt.Errorf(
+			`unexpected concrete type for CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse: "%T"`, v)
+	}
+}
+
+// CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResult includes the requested fields of the GraphQL type CreatePaymentRouteResult.
+// The GraphQL type's documentation follows.
+//
+// The created Payment Route.
+type CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResult struct {
+	Typename *string `json:"__typename"`
+	// Whether an earlier call with the same `ik` created this Payment Route.
+	IsIkReplay bool `json:"isIkReplay"`
+	// The Payment Route that was created.
+	PaymentRoute CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute `json:"paymentRoute"`
+}
+
+// GetTypename returns CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResult.Typename, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResult) GetTypename() *string {
+	return v.Typename
+}
+
+// GetIsIkReplay returns CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResult.IsIkReplay, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResult) GetIsIkReplay() bool {
+	return v.IsIkReplay
+}
+
+// GetPaymentRoute returns CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResult.PaymentRoute, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResult) GetPaymentRoute() CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute {
+	return v.PaymentRoute
+}
+
+// CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute includes the requested fields of the GraphQL type PaymentRoute.
+// The GraphQL type's documentation follows.
+//
+// A destination for funds sent into a payment account, with its own bank details.
+type CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute struct {
+	// The FRAGMENT ID of this Payment Route.
+	Id string `json:"id"`
+	// The [Idempotency Key](https://fragment.dev/api-reference/api-overview#idempotency) this Payment Route was created with.
+	Ik string `json:"ik"`
+	// The status of this Payment Route. It can receive funds once it is `active`.
+	Status PaymentRouteStatus `json:"status"`
+	// The type of this Payment Route. It is a Route Type in the Schema linked to the Ledger.
+	Type string `json:"type"`
+	// The version of the Route Type.
+	TypeVersion int `json:"typeVersion"`
+	// Parameters the Payment Route was created with.
+	Parameters json.RawMessage `json:"parameters"`
+	// When this Payment Route was created.
+	Created string `json:"created"`
+	// The set of tags attached to this Payment Route, resolved from the parameters when it was created.
+	Tags []CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRouteTagsPaymentRouteTag `json:"tags"`
+}
+
+// GetId returns CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute.Id, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute) GetId() string {
+	return v.Id
+}
+
+// GetIk returns CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute.Ik, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute) GetIk() string {
+	return v.Ik
+}
+
+// GetStatus returns CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute.Status, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute) GetStatus() PaymentRouteStatus {
+	return v.Status
+}
+
+// GetType returns CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute.Type, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute) GetType() string {
+	return v.Type
+}
+
+// GetTypeVersion returns CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute.TypeVersion, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute) GetTypeVersion() int {
+	return v.TypeVersion
+}
+
+// GetParameters returns CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute.Parameters, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute) GetParameters() json.RawMessage {
+	return v.Parameters
+}
+
+// GetCreated returns CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute.Created, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute) GetCreated() string {
+	return v.Created
+}
+
+// GetTags returns CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute.Tags, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRoute) GetTags() []CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRouteTagsPaymentRouteTag {
+	return v.Tags
+}
+
+// CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRouteTagsPaymentRouteTag includes the requested fields of the GraphQL type PaymentRouteTag.
+// The GraphQL type's documentation follows.
+//
+// A tag on a Payment Route.
+type CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRouteTagsPaymentRouteTag struct {
+	// The key of this tag.
+	Key string `json:"key"`
+	// The value associated with this tag's key.
+	Value string `json:"value"`
+}
+
+// GetKey returns CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRouteTagsPaymentRouteTag.Key, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRouteTagsPaymentRouteTag) GetKey() string {
+	return v.Key
+}
+
+// GetValue returns CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRouteTagsPaymentRouteTag.Value, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResultPaymentRouteTagsPaymentRouteTag) GetValue() string {
+	return v.Value
+}
+
+// CreatePaymentRouteCreatePaymentRouteInternalError includes the requested fields of the GraphQL type InternalError.
+// The GraphQL type's documentation follows.
+//
+// Equivalent to an HTTP 5XX - something went wrong with our API.
+type CreatePaymentRouteCreatePaymentRouteInternalError struct {
+	Typename *string `json:"__typename"`
+	// The status code of error. For example, 'ledger_not_found'.
+	Code string `json:"code"`
+	// The error message
+	Message string `json:"message"`
+	// Whether or not the operation is retryable
+	Retryable bool `json:"retryable"`
+}
+
+// GetTypename returns CreatePaymentRouteCreatePaymentRouteInternalError.Typename, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteInternalError) GetTypename() *string { return v.Typename }
+
+// GetCode returns CreatePaymentRouteCreatePaymentRouteInternalError.Code, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteInternalError) GetCode() string { return v.Code }
+
+// GetMessage returns CreatePaymentRouteCreatePaymentRouteInternalError.Message, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteInternalError) GetMessage() string { return v.Message }
+
+// GetRetryable returns CreatePaymentRouteCreatePaymentRouteInternalError.Retryable, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteCreatePaymentRouteInternalError) GetRetryable() bool { return v.Retryable }
+
+// The Payment Route to create.
+type CreatePaymentRouteInput struct {
+	// Parameters for the specific Route Type. Must be a key-value pair of strings. Must be a flat object: nested objects and arrays are not supported.
+	Parameters *json.RawMessage `json:"parameters"`
+	// The type of the Payment Route. Must be a Route Type defined in the Schema linked to the Ledger.
+	Type string `json:"type"`
+	// The version of the Route Type.
+	TypeVersion int `json:"typeVersion"`
+}
+
+// GetParameters returns CreatePaymentRouteInput.Parameters, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteInput) GetParameters() *json.RawMessage { return v.Parameters }
+
+// GetType returns CreatePaymentRouteInput.Type, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteInput) GetType() string { return v.Type }
+
+// GetTypeVersion returns CreatePaymentRouteInput.TypeVersion, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteInput) GetTypeVersion() int { return v.TypeVersion }
+
+// CreatePaymentRouteResponse is returned by CreatePaymentRoute on success.
+type CreatePaymentRouteResponse struct {
+	// Create a Payment Route. It starts as `processing` and can receive funds once it is `active`.
+	CreatePaymentRoute CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse `json:"-"`
+}
+
+// GetCreatePaymentRoute returns CreatePaymentRouteResponse.CreatePaymentRoute, and is useful for accessing the field via an interface.
+func (v *CreatePaymentRouteResponse) GetCreatePaymentRoute() CreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse {
+	return v.CreatePaymentRoute
+}
+
+func (v *CreatePaymentRouteResponse) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*CreatePaymentRouteResponse
+		CreatePaymentRoute json.RawMessage `json:"createPaymentRoute"`
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.CreatePaymentRouteResponse = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	{
+		dst := &v.CreatePaymentRoute
+		src := firstPass.CreatePaymentRoute
+		if len(src) != 0 && string(src) != "null" {
+			err = __unmarshalCreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse(
+				src, dst)
+			if err != nil {
+				return fmt.Errorf(
+					"unable to unmarshal CreatePaymentRouteResponse.CreatePaymentRoute: %w", err)
+			}
+		}
+	}
+	return nil
+}
+
+type __premarshalCreatePaymentRouteResponse struct {
+	CreatePaymentRoute json.RawMessage `json:"createPaymentRoute"`
+}
+
+func (v *CreatePaymentRouteResponse) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *CreatePaymentRouteResponse) __premarshalJSON() (*__premarshalCreatePaymentRouteResponse, error) {
+	var retval __premarshalCreatePaymentRouteResponse
+
+	{
+
+		dst := &retval.CreatePaymentRoute
+		src := v.CreatePaymentRoute
+		var err error
+		*dst, err = __marshalCreatePaymentRouteCreatePaymentRouteCreatePaymentRouteResponse(
+			&src)
+		if err != nil {
+			return nil, fmt.Errorf(
+				"unable to marshal CreatePaymentRouteResponse.CreatePaymentRoute: %w", err)
+		}
+	}
+	return &retval, nil
+}
+
+// CreateWebhookSubscriptionCreateWebhookSubscriptionBadRequestError includes the requested fields of the GraphQL type BadRequestError.
+// The GraphQL type's documentation follows.
+//
+// Equivalent to an HTTP 400 - request either has missing or incorrect data
+type CreateWebhookSubscriptionCreateWebhookSubscriptionBadRequestError struct {
+	Typename *string `json:"__typename"`
+	// The status code of error. For example, 'ledger_not_found'.
+	Code string `json:"code"`
+	// The error message
+	Message string `json:"message"`
+	// Whether or not the operation is retryable
+	Retryable bool `json:"retryable"`
+}
+
+// GetTypename returns CreateWebhookSubscriptionCreateWebhookSubscriptionBadRequestError.Typename, and is useful for accessing the field via an interface.
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionBadRequestError) GetTypename() *string {
+	return v.Typename
+}
+
+// GetCode returns CreateWebhookSubscriptionCreateWebhookSubscriptionBadRequestError.Code, and is useful for accessing the field via an interface.
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionBadRequestError) GetCode() string {
+	return v.Code
+}
+
+// GetMessage returns CreateWebhookSubscriptionCreateWebhookSubscriptionBadRequestError.Message, and is useful for accessing the field via an interface.
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionBadRequestError) GetMessage() string {
+	return v.Message
+}
+
+// GetRetryable returns CreateWebhookSubscriptionCreateWebhookSubscriptionBadRequestError.Retryable, and is useful for accessing the field via an interface.
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionBadRequestError) GetRetryable() bool {
+	return v.Retryable
+}
+
+// CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse includes the requested fields of the GraphQL interface CreateWebhookSubscriptionResponse.
+//
+// CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse is implemented by the following types:
+// CreateWebhookSubscriptionCreateWebhookSubscriptionBadRequestError
+// CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResult
+// CreateWebhookSubscriptionCreateWebhookSubscriptionInternalError
+type CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse interface {
+	implementsGraphQLInterfaceCreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse()
+	// GetTypename returns the receiver's concrete GraphQL type-name (see interface doc for possible values).
+	GetTypename() *string
+}
+
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionBadRequestError) implementsGraphQLInterfaceCreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse() {
+}
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResult) implementsGraphQLInterfaceCreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse() {
+}
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionInternalError) implementsGraphQLInterfaceCreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse() {
+}
+
+func __unmarshalCreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse(b []byte, v *CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse) error {
+	if string(b) == "null" {
+		return nil
+	}
+
+	var tn struct {
+		TypeName string `json:"__typename"`
+	}
+	err := json.Unmarshal(b, &tn)
+	if err != nil {
+		return err
+	}
+
+	switch tn.TypeName {
+	case "BadRequestError":
+		*v = new(CreateWebhookSubscriptionCreateWebhookSubscriptionBadRequestError)
+		return json.Unmarshal(b, *v)
+	case "CreateWebhookSubscriptionResult":
+		*v = new(CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResult)
+		return json.Unmarshal(b, *v)
+	case "InternalError":
+		*v = new(CreateWebhookSubscriptionCreateWebhookSubscriptionInternalError)
+		return json.Unmarshal(b, *v)
+	case "":
+		return fmt.Errorf(
+			"response was missing CreateWebhookSubscriptionResponse.__typename")
+	default:
+		return fmt.Errorf(
+			`unexpected concrete type for CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse: "%v"`, tn.TypeName)
+	}
+}
+
+func __marshalCreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse(v *CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse) ([]byte, error) {
+
+	var typename string
+	switch v := (*v).(type) {
+	case *CreateWebhookSubscriptionCreateWebhookSubscriptionBadRequestError:
+		typename = "BadRequestError"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*CreateWebhookSubscriptionCreateWebhookSubscriptionBadRequestError
+		}{typename, v}
+		return json.Marshal(result)
+	case *CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResult:
+		typename = "CreateWebhookSubscriptionResult"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResult
+		}{typename, v}
+		return json.Marshal(result)
+	case *CreateWebhookSubscriptionCreateWebhookSubscriptionInternalError:
+		typename = "InternalError"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*CreateWebhookSubscriptionCreateWebhookSubscriptionInternalError
+		}{typename, v}
+		return json.Marshal(result)
+	case nil:
+		return []byte("null"), nil
+	default:
+		return nil, fmt.Errorf(
+			`unexpected concrete type for CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse: "%T"`, v)
+	}
+}
+
+// CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResult includes the requested fields of the GraphQL type CreateWebhookSubscriptionResult.
+type CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResult struct {
+	Typename      *string                                                                                                          `json:"__typename"`
+	SigningSecret string                                                                                                           `json:"signingSecret"`
+	Subscription  CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResultSubscriptionWebhookSubscription `json:"subscription"`
+}
+
+// GetTypename returns CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResult.Typename, and is useful for accessing the field via an interface.
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResult) GetTypename() *string {
+	return v.Typename
+}
+
+// GetSigningSecret returns CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResult.SigningSecret, and is useful for accessing the field via an interface.
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResult) GetSigningSecret() string {
+	return v.SigningSecret
+}
+
+// GetSubscription returns CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResult.Subscription, and is useful for accessing the field via an interface.
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResult) GetSubscription() CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResultSubscriptionWebhookSubscription {
+	return v.Subscription
+}
+
+// CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResultSubscriptionWebhookSubscription includes the requested fields of the GraphQL type WebhookSubscription.
+type CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResultSubscriptionWebhookSubscription struct {
+	Id      string `json:"id"`
+	Url     string `json:"url"`
+	Created string `json:"created"`
+}
+
+// GetId returns CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResultSubscriptionWebhookSubscription.Id, and is useful for accessing the field via an interface.
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResultSubscriptionWebhookSubscription) GetId() string {
+	return v.Id
+}
+
+// GetUrl returns CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResultSubscriptionWebhookSubscription.Url, and is useful for accessing the field via an interface.
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResultSubscriptionWebhookSubscription) GetUrl() string {
+	return v.Url
+}
+
+// GetCreated returns CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResultSubscriptionWebhookSubscription.Created, and is useful for accessing the field via an interface.
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResultSubscriptionWebhookSubscription) GetCreated() string {
+	return v.Created
+}
+
+// CreateWebhookSubscriptionCreateWebhookSubscriptionInternalError includes the requested fields of the GraphQL type InternalError.
+// The GraphQL type's documentation follows.
+//
+// Equivalent to an HTTP 5XX - something went wrong with our API.
+type CreateWebhookSubscriptionCreateWebhookSubscriptionInternalError struct {
+	Typename *string `json:"__typename"`
+	// The status code of error. For example, 'ledger_not_found'.
+	Code string `json:"code"`
+	// The error message
+	Message string `json:"message"`
+	// Whether or not the operation is retryable
+	Retryable bool `json:"retryable"`
+}
+
+// GetTypename returns CreateWebhookSubscriptionCreateWebhookSubscriptionInternalError.Typename, and is useful for accessing the field via an interface.
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionInternalError) GetTypename() *string {
+	return v.Typename
+}
+
+// GetCode returns CreateWebhookSubscriptionCreateWebhookSubscriptionInternalError.Code, and is useful for accessing the field via an interface.
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionInternalError) GetCode() string {
+	return v.Code
+}
+
+// GetMessage returns CreateWebhookSubscriptionCreateWebhookSubscriptionInternalError.Message, and is useful for accessing the field via an interface.
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionInternalError) GetMessage() string {
+	return v.Message
+}
+
+// GetRetryable returns CreateWebhookSubscriptionCreateWebhookSubscriptionInternalError.Retryable, and is useful for accessing the field via an interface.
+func (v *CreateWebhookSubscriptionCreateWebhookSubscriptionInternalError) GetRetryable() bool {
+	return v.Retryable
+}
+
+// CreateWebhookSubscriptionResponse is returned by CreateWebhookSubscription on success.
+type CreateWebhookSubscriptionResponse struct {
+	CreateWebhookSubscription CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse `json:"-"`
+}
+
+// GetCreateWebhookSubscription returns CreateWebhookSubscriptionResponse.CreateWebhookSubscription, and is useful for accessing the field via an interface.
+func (v *CreateWebhookSubscriptionResponse) GetCreateWebhookSubscription() CreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse {
+	return v.CreateWebhookSubscription
+}
+
+func (v *CreateWebhookSubscriptionResponse) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*CreateWebhookSubscriptionResponse
+		CreateWebhookSubscription json.RawMessage `json:"createWebhookSubscription"`
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.CreateWebhookSubscriptionResponse = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	{
+		dst := &v.CreateWebhookSubscription
+		src := firstPass.CreateWebhookSubscription
+		if len(src) != 0 && string(src) != "null" {
+			err = __unmarshalCreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse(
+				src, dst)
+			if err != nil {
+				return fmt.Errorf(
+					"unable to unmarshal CreateWebhookSubscriptionResponse.CreateWebhookSubscription: %w", err)
+			}
+		}
+	}
+	return nil
+}
+
+type __premarshalCreateWebhookSubscriptionResponse struct {
+	CreateWebhookSubscription json.RawMessage `json:"createWebhookSubscription"`
+}
+
+func (v *CreateWebhookSubscriptionResponse) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *CreateWebhookSubscriptionResponse) __premarshalJSON() (*__premarshalCreateWebhookSubscriptionResponse, error) {
+	var retval __premarshalCreateWebhookSubscriptionResponse
+
+	{
+
+		dst := &retval.CreateWebhookSubscription
+		src := v.CreateWebhookSubscription
+		var err error
+		*dst, err = __marshalCreateWebhookSubscriptionCreateWebhookSubscriptionCreateWebhookSubscriptionResponse(
+			&src)
+		if err != nil {
+			return nil, fmt.Errorf(
+				"unable to marshal CreateWebhookSubscriptionResponse.CreateWebhookSubscription: %w", err)
 		}
 	}
 	return &retval, nil
@@ -4362,6 +5025,271 @@ func (v *DeleteSchemaResponse) __premarshalJSON() (*__premarshalDeleteSchemaResp
 	return &retval, nil
 }
 
+// DeleteWebhookSubscriptionDeleteWebhookSubscriptionBadRequestError includes the requested fields of the GraphQL type BadRequestError.
+// The GraphQL type's documentation follows.
+//
+// Equivalent to an HTTP 400 - request either has missing or incorrect data
+type DeleteWebhookSubscriptionDeleteWebhookSubscriptionBadRequestError struct {
+	Typename *string `json:"__typename"`
+	// The status code of error. For example, 'ledger_not_found'.
+	Code string `json:"code"`
+	// The error message
+	Message string `json:"message"`
+	// Whether or not the operation is retryable
+	Retryable bool `json:"retryable"`
+}
+
+// GetTypename returns DeleteWebhookSubscriptionDeleteWebhookSubscriptionBadRequestError.Typename, and is useful for accessing the field via an interface.
+func (v *DeleteWebhookSubscriptionDeleteWebhookSubscriptionBadRequestError) GetTypename() *string {
+	return v.Typename
+}
+
+// GetCode returns DeleteWebhookSubscriptionDeleteWebhookSubscriptionBadRequestError.Code, and is useful for accessing the field via an interface.
+func (v *DeleteWebhookSubscriptionDeleteWebhookSubscriptionBadRequestError) GetCode() string {
+	return v.Code
+}
+
+// GetMessage returns DeleteWebhookSubscriptionDeleteWebhookSubscriptionBadRequestError.Message, and is useful for accessing the field via an interface.
+func (v *DeleteWebhookSubscriptionDeleteWebhookSubscriptionBadRequestError) GetMessage() string {
+	return v.Message
+}
+
+// GetRetryable returns DeleteWebhookSubscriptionDeleteWebhookSubscriptionBadRequestError.Retryable, and is useful for accessing the field via an interface.
+func (v *DeleteWebhookSubscriptionDeleteWebhookSubscriptionBadRequestError) GetRetryable() bool {
+	return v.Retryable
+}
+
+// DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse includes the requested fields of the GraphQL interface DeleteWebhookSubscriptionResponse.
+//
+// DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse is implemented by the following types:
+// DeleteWebhookSubscriptionDeleteWebhookSubscriptionBadRequestError
+// DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResult
+// DeleteWebhookSubscriptionDeleteWebhookSubscriptionInternalError
+type DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse interface {
+	implementsGraphQLInterfaceDeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse()
+	// GetTypename returns the receiver's concrete GraphQL type-name (see interface doc for possible values).
+	GetTypename() *string
+}
+
+func (v *DeleteWebhookSubscriptionDeleteWebhookSubscriptionBadRequestError) implementsGraphQLInterfaceDeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse() {
+}
+func (v *DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResult) implementsGraphQLInterfaceDeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse() {
+}
+func (v *DeleteWebhookSubscriptionDeleteWebhookSubscriptionInternalError) implementsGraphQLInterfaceDeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse() {
+}
+
+func __unmarshalDeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse(b []byte, v *DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse) error {
+	if string(b) == "null" {
+		return nil
+	}
+
+	var tn struct {
+		TypeName string `json:"__typename"`
+	}
+	err := json.Unmarshal(b, &tn)
+	if err != nil {
+		return err
+	}
+
+	switch tn.TypeName {
+	case "BadRequestError":
+		*v = new(DeleteWebhookSubscriptionDeleteWebhookSubscriptionBadRequestError)
+		return json.Unmarshal(b, *v)
+	case "DeleteWebhookSubscriptionResult":
+		*v = new(DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResult)
+		return json.Unmarshal(b, *v)
+	case "InternalError":
+		*v = new(DeleteWebhookSubscriptionDeleteWebhookSubscriptionInternalError)
+		return json.Unmarshal(b, *v)
+	case "":
+		return fmt.Errorf(
+			"response was missing DeleteWebhookSubscriptionResponse.__typename")
+	default:
+		return fmt.Errorf(
+			`unexpected concrete type for DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse: "%v"`, tn.TypeName)
+	}
+}
+
+func __marshalDeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse(v *DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse) ([]byte, error) {
+
+	var typename string
+	switch v := (*v).(type) {
+	case *DeleteWebhookSubscriptionDeleteWebhookSubscriptionBadRequestError:
+		typename = "BadRequestError"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*DeleteWebhookSubscriptionDeleteWebhookSubscriptionBadRequestError
+		}{typename, v}
+		return json.Marshal(result)
+	case *DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResult:
+		typename = "DeleteWebhookSubscriptionResult"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResult
+		}{typename, v}
+		return json.Marshal(result)
+	case *DeleteWebhookSubscriptionDeleteWebhookSubscriptionInternalError:
+		typename = "InternalError"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*DeleteWebhookSubscriptionDeleteWebhookSubscriptionInternalError
+		}{typename, v}
+		return json.Marshal(result)
+	case nil:
+		return []byte("null"), nil
+	default:
+		return nil, fmt.Errorf(
+			`unexpected concrete type for DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse: "%T"`, v)
+	}
+}
+
+// DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResult includes the requested fields of the GraphQL type DeleteWebhookSubscriptionResult.
+type DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResult struct {
+	Typename *string `json:"__typename"`
+	Success  bool    `json:"success"`
+}
+
+// GetTypename returns DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResult.Typename, and is useful for accessing the field via an interface.
+func (v *DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResult) GetTypename() *string {
+	return v.Typename
+}
+
+// GetSuccess returns DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResult.Success, and is useful for accessing the field via an interface.
+func (v *DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResult) GetSuccess() bool {
+	return v.Success
+}
+
+// DeleteWebhookSubscriptionDeleteWebhookSubscriptionInternalError includes the requested fields of the GraphQL type InternalError.
+// The GraphQL type's documentation follows.
+//
+// Equivalent to an HTTP 5XX - something went wrong with our API.
+type DeleteWebhookSubscriptionDeleteWebhookSubscriptionInternalError struct {
+	Typename *string `json:"__typename"`
+	// The status code of error. For example, 'ledger_not_found'.
+	Code string `json:"code"`
+	// The error message
+	Message string `json:"message"`
+	// Whether or not the operation is retryable
+	Retryable bool `json:"retryable"`
+}
+
+// GetTypename returns DeleteWebhookSubscriptionDeleteWebhookSubscriptionInternalError.Typename, and is useful for accessing the field via an interface.
+func (v *DeleteWebhookSubscriptionDeleteWebhookSubscriptionInternalError) GetTypename() *string {
+	return v.Typename
+}
+
+// GetCode returns DeleteWebhookSubscriptionDeleteWebhookSubscriptionInternalError.Code, and is useful for accessing the field via an interface.
+func (v *DeleteWebhookSubscriptionDeleteWebhookSubscriptionInternalError) GetCode() string {
+	return v.Code
+}
+
+// GetMessage returns DeleteWebhookSubscriptionDeleteWebhookSubscriptionInternalError.Message, and is useful for accessing the field via an interface.
+func (v *DeleteWebhookSubscriptionDeleteWebhookSubscriptionInternalError) GetMessage() string {
+	return v.Message
+}
+
+// GetRetryable returns DeleteWebhookSubscriptionDeleteWebhookSubscriptionInternalError.Retryable, and is useful for accessing the field via an interface.
+func (v *DeleteWebhookSubscriptionDeleteWebhookSubscriptionInternalError) GetRetryable() bool {
+	return v.Retryable
+}
+
+// DeleteWebhookSubscriptionResponse is returned by DeleteWebhookSubscription on success.
+type DeleteWebhookSubscriptionResponse struct {
+	DeleteWebhookSubscription DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse `json:"-"`
+}
+
+// GetDeleteWebhookSubscription returns DeleteWebhookSubscriptionResponse.DeleteWebhookSubscription, and is useful for accessing the field via an interface.
+func (v *DeleteWebhookSubscriptionResponse) GetDeleteWebhookSubscription() DeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse {
+	return v.DeleteWebhookSubscription
+}
+
+func (v *DeleteWebhookSubscriptionResponse) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*DeleteWebhookSubscriptionResponse
+		DeleteWebhookSubscription json.RawMessage `json:"deleteWebhookSubscription"`
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.DeleteWebhookSubscriptionResponse = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	{
+		dst := &v.DeleteWebhookSubscription
+		src := firstPass.DeleteWebhookSubscription
+		if len(src) != 0 && string(src) != "null" {
+			err = __unmarshalDeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse(
+				src, dst)
+			if err != nil {
+				return fmt.Errorf(
+					"unable to unmarshal DeleteWebhookSubscriptionResponse.DeleteWebhookSubscription: %w", err)
+			}
+		}
+	}
+	return nil
+}
+
+type __premarshalDeleteWebhookSubscriptionResponse struct {
+	DeleteWebhookSubscription json.RawMessage `json:"deleteWebhookSubscription"`
+}
+
+func (v *DeleteWebhookSubscriptionResponse) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *DeleteWebhookSubscriptionResponse) __premarshalJSON() (*__premarshalDeleteWebhookSubscriptionResponse, error) {
+	var retval __premarshalDeleteWebhookSubscriptionResponse
+
+	{
+
+		dst := &retval.DeleteWebhookSubscription
+		src := v.DeleteWebhookSubscription
+		var err error
+		*dst, err = __marshalDeleteWebhookSubscriptionDeleteWebhookSubscriptionDeleteWebhookSubscriptionResponse(
+			&src)
+		if err != nil {
+			return nil, fmt.Errorf(
+				"unable to marshal DeleteWebhookSubscriptionResponse.DeleteWebhookSubscription: %w", err)
+		}
+	}
+	return &retval, nil
+}
+
+type EmailFilter struct {
+	EqualTo string `json:"equalTo"`
+}
+
+// GetEqualTo returns EmailFilter.EqualTo, and is useful for accessing the field via an interface.
+func (v *EmailFilter) GetEqualTo() string { return v.EqualTo }
+
+// Specify an Entity by its `ik` and Ledger.
+type EntityFilter struct {
+	// The `ik` of the Entity. The only allowed value is `platform_entity`, the business that onboarded the Ledger's Payment Account.
+	Ik string `json:"ik"`
+	// The Ledger the Entity belongs to.
+	Ledger LedgerMatchInput `json:"ledger"`
+}
+
+// GetIk returns EntityFilter.Ik, and is useful for accessing the field via an interface.
+func (v *EntityFilter) GetIk() string { return v.Ik }
+
+// GetLedger returns EntityFilter.Ledger, and is useful for accessing the field via an interface.
+func (v *EntityFilter) GetLedger() LedgerMatchInput { return v.Ledger }
+
 // Specify an External Account by using `id`, or `linkId` and `externalId`.
 type ExternalAccountMatchInput struct {
 	// The external system's ID of the External Account. If this is specified, `linkId` is required. `id` is optional, but will be validated if provided.
@@ -4521,7 +5449,7 @@ func (v *GetAccountDataMigrationsLedgerLedgerAccountDataMigrationsLedgerAccountD
 // GetAccountDataMigrationsLedgerLedgerAccountDataMigrationsLedgerAccountDataMigrationConnectionNodesLedgerAccountDataMigrationHistoryLedgerDataMigrationHistoryConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type GetAccountDataMigrationsLedgerLedgerAccountDataMigrationsLedgerAccountDataMigrationConnectionNodesLedgerAccountDataMigrationHistoryLedgerDataMigrationHistoryConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -4605,7 +5533,7 @@ func (v *GetAccountDataMigrationsLedgerLedgerAccountDataMigrationsLedgerAccountD
 // GetAccountDataMigrationsLedgerLedgerAccountDataMigrationsLedgerAccountDataMigrationConnectionNodesLedgerAccountDataMigrationLedgerEntriesLedgerEntriesConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type GetAccountDataMigrationsLedgerLedgerAccountDataMigrationsLedgerAccountDataMigrationConnectionNodesLedgerAccountDataMigrationLedgerEntriesLedgerEntriesConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -4636,7 +5564,7 @@ func (v *GetAccountDataMigrationsLedgerLedgerAccountDataMigrationsLedgerAccountD
 // GetAccountDataMigrationsLedgerLedgerAccountDataMigrationsLedgerAccountDataMigrationConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type GetAccountDataMigrationsLedgerLedgerAccountDataMigrationsLedgerAccountDataMigrationConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -4859,7 +5787,7 @@ func (v *GetEntriesToMigrateForLedgerAccountDataMigrationLedgerLedgerAccountData
 // GetEntriesToMigrateForLedgerAccountDataMigrationLedgerLedgerAccountDataMigrationsLedgerAccountDataMigrationConnectionNodesLedgerAccountDataMigrationLedgerEntriesLedgerEntriesConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type GetEntriesToMigrateForLedgerAccountDataMigrationLedgerLedgerAccountDataMigrationsLedgerAccountDataMigrationConnectionNodesLedgerAccountDataMigrationLedgerEntriesLedgerEntriesConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -5082,7 +6010,7 @@ func (v *GetEntriesToMigrateForLedgerEntryDataMigrationLedgerLedgerEntryDataMigr
 // GetEntriesToMigrateForLedgerEntryDataMigrationLedgerLedgerEntryDataMigrationsLedgerEntryDataMigrationConnectionNodesLedgerEntryDataMigrationLedgerEntriesLedgerEntriesConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type GetEntriesToMigrateForLedgerEntryDataMigrationLedgerLedgerEntryDataMigrationsLedgerEntryDataMigrationConnectionNodesLedgerEntryDataMigrationLedgerEntriesLedgerEntriesConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -5268,7 +6196,7 @@ func (v *GetEntryDataMigrationsLedgerLedgerEntryDataMigrationsLedgerEntryDataMig
 // GetEntryDataMigrationsLedgerLedgerEntryDataMigrationsLedgerEntryDataMigrationConnectionNodesLedgerEntryDataMigrationHistoryLedgerDataMigrationHistoryConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type GetEntryDataMigrationsLedgerLedgerEntryDataMigrationsLedgerEntryDataMigrationConnectionNodesLedgerEntryDataMigrationHistoryLedgerDataMigrationHistoryConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -5352,7 +6280,7 @@ func (v *GetEntryDataMigrationsLedgerLedgerEntryDataMigrationsLedgerEntryDataMig
 // GetEntryDataMigrationsLedgerLedgerEntryDataMigrationsLedgerEntryDataMigrationConnectionNodesLedgerEntryDataMigrationLedgerEntriesLedgerEntriesConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type GetEntryDataMigrationsLedgerLedgerEntryDataMigrationsLedgerEntryDataMigrationConnectionNodesLedgerEntryDataMigrationLedgerEntriesLedgerEntriesConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -5383,7 +6311,7 @@ func (v *GetEntryDataMigrationsLedgerLedgerEntryDataMigrationsLedgerEntryDataMig
 // GetEntryDataMigrationsLedgerLedgerEntryDataMigrationsLedgerEntryDataMigrationConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type GetEntryDataMigrationsLedgerLedgerEntryDataMigrationsLedgerEntryDataMigrationConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -5541,7 +6469,7 @@ func (v *GetLedgerAccountLinesLedgerAccountLinesLedgerLinesConnectionNodesLedger
 // GetLedgerAccountLinesLedgerAccountLinesLedgerLinesConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type GetLedgerAccountLinesLedgerAccountLinesLedgerLinesConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -5721,10 +6649,11 @@ func (v *GetLedgerResponse) GetLedger() *GetLedgerLedger { return v.Ledger }
 // GetPaymentMethodPaymentMethod includes the requested fields of the GraphQL interface PaymentMethod.
 //
 // GetPaymentMethodPaymentMethod is implemented by the following types:
+// GetPaymentMethodPaymentMethodBankAccountPaymentMethod
 // GetPaymentMethodPaymentMethodCardPaymentMethod
 // The GraphQL type's documentation follows.
 //
-// A payment method saved for a User.
+// A saved payment method.
 type GetPaymentMethodPaymentMethod interface {
 	implementsGraphQLInterfaceGetPaymentMethodPaymentMethod()
 	// GetTypename returns the receiver's concrete GraphQL type-name (see interface doc for possible values).
@@ -5741,6 +6670,8 @@ type GetPaymentMethodPaymentMethod interface {
 	GetCreated() string
 }
 
+func (v *GetPaymentMethodPaymentMethodBankAccountPaymentMethod) implementsGraphQLInterfaceGetPaymentMethodPaymentMethod() {
+}
 func (v *GetPaymentMethodPaymentMethodCardPaymentMethod) implementsGraphQLInterfaceGetPaymentMethodPaymentMethod() {
 }
 
@@ -5758,6 +6689,9 @@ func __unmarshalGetPaymentMethodPaymentMethod(b []byte, v *GetPaymentMethodPayme
 	}
 
 	switch tn.TypeName {
+	case "BankAccountPaymentMethod":
+		*v = new(GetPaymentMethodPaymentMethodBankAccountPaymentMethod)
+		return json.Unmarshal(b, *v)
 	case "CardPaymentMethod":
 		*v = new(GetPaymentMethodPaymentMethodCardPaymentMethod)
 		return json.Unmarshal(b, *v)
@@ -5774,6 +6708,14 @@ func __marshalGetPaymentMethodPaymentMethod(v *GetPaymentMethodPaymentMethod) ([
 
 	var typename string
 	switch v := (*v).(type) {
+	case *GetPaymentMethodPaymentMethodBankAccountPaymentMethod:
+		typename = "BankAccountPaymentMethod"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*GetPaymentMethodPaymentMethodBankAccountPaymentMethod
+		}{typename, v}
+		return json.Marshal(result)
 	case *GetPaymentMethodPaymentMethodCardPaymentMethod:
 		typename = "CardPaymentMethod"
 
@@ -5790,10 +6732,45 @@ func __marshalGetPaymentMethodPaymentMethod(v *GetPaymentMethodPaymentMethod) ([
 	}
 }
 
+// GetPaymentMethodPaymentMethodBankAccountPaymentMethod includes the requested fields of the GraphQL type BankAccountPaymentMethod.
+// The GraphQL type's documentation follows.
+//
+// A saved bank account that payouts can go to. A bank account is always owned by an Entity, the Ledger's `platform_entity`.
+type GetPaymentMethodPaymentMethodBankAccountPaymentMethod struct {
+	Typename *string `json:"__typename"`
+	// FRAGMENT ID of the saved Payment Method.
+	Id string `json:"id"`
+	// When the payment method was saved.
+	Created string `json:"created"`
+	// The name of the bank, or null when it is not known.
+	BankName *string `json:"bankName"`
+	// The last four digits of the account number.
+	Last4 string `json:"last4"`
+}
+
+// GetTypename returns GetPaymentMethodPaymentMethodBankAccountPaymentMethod.Typename, and is useful for accessing the field via an interface.
+func (v *GetPaymentMethodPaymentMethodBankAccountPaymentMethod) GetTypename() *string {
+	return v.Typename
+}
+
+// GetId returns GetPaymentMethodPaymentMethodBankAccountPaymentMethod.Id, and is useful for accessing the field via an interface.
+func (v *GetPaymentMethodPaymentMethodBankAccountPaymentMethod) GetId() string { return v.Id }
+
+// GetCreated returns GetPaymentMethodPaymentMethodBankAccountPaymentMethod.Created, and is useful for accessing the field via an interface.
+func (v *GetPaymentMethodPaymentMethodBankAccountPaymentMethod) GetCreated() string { return v.Created }
+
+// GetBankName returns GetPaymentMethodPaymentMethodBankAccountPaymentMethod.BankName, and is useful for accessing the field via an interface.
+func (v *GetPaymentMethodPaymentMethodBankAccountPaymentMethod) GetBankName() *string {
+	return v.BankName
+}
+
+// GetLast4 returns GetPaymentMethodPaymentMethodBankAccountPaymentMethod.Last4, and is useful for accessing the field via an interface.
+func (v *GetPaymentMethodPaymentMethodBankAccountPaymentMethod) GetLast4() string { return v.Last4 }
+
 // GetPaymentMethodPaymentMethodCardPaymentMethod includes the requested fields of the GraphQL type CardPaymentMethod.
 // The GraphQL type's documentation follows.
 //
-// A saved card.
+// A saved card. A card is always owned by a User.
 type GetPaymentMethodPaymentMethodCardPaymentMethod struct {
 	Typename *string `json:"__typename"`
 	// FRAGMENT ID of the saved Payment Method.
@@ -5833,7 +6810,7 @@ func (v *GetPaymentMethodPaymentMethodCardPaymentMethod) GetExpiryYear() int { r
 
 // GetPaymentMethodResponse is returned by GetPaymentMethod on success.
 type GetPaymentMethodResponse struct {
-	// Get a Payment Method saved for a User.
+	// Get a saved card or bank account.
 	PaymentMethod *GetPaymentMethodPaymentMethod `json:"-"`
 }
 
@@ -6065,10 +7042,11 @@ func (v *GetPaymentMethodSetupPaymentMethodSetupCurrencyPaymentCurrency) GetCode
 // GetPaymentMethodSetupPaymentMethodSetupPaymentMethod includes the requested fields of the GraphQL interface PaymentMethod.
 //
 // GetPaymentMethodSetupPaymentMethodSetupPaymentMethod is implemented by the following types:
+// GetPaymentMethodSetupPaymentMethodSetupPaymentMethodBankAccountPaymentMethod
 // GetPaymentMethodSetupPaymentMethodSetupPaymentMethodCardPaymentMethod
 // The GraphQL type's documentation follows.
 //
-// A payment method saved for a User.
+// A saved payment method.
 type GetPaymentMethodSetupPaymentMethodSetupPaymentMethod interface {
 	implementsGraphQLInterfaceGetPaymentMethodSetupPaymentMethodSetupPaymentMethod()
 	// GetTypename returns the receiver's concrete GraphQL type-name (see interface doc for possible values).
@@ -6085,6 +7063,8 @@ type GetPaymentMethodSetupPaymentMethodSetupPaymentMethod interface {
 	GetCreated() string
 }
 
+func (v *GetPaymentMethodSetupPaymentMethodSetupPaymentMethodBankAccountPaymentMethod) implementsGraphQLInterfaceGetPaymentMethodSetupPaymentMethodSetupPaymentMethod() {
+}
 func (v *GetPaymentMethodSetupPaymentMethodSetupPaymentMethodCardPaymentMethod) implementsGraphQLInterfaceGetPaymentMethodSetupPaymentMethodSetupPaymentMethod() {
 }
 
@@ -6102,6 +7082,9 @@ func __unmarshalGetPaymentMethodSetupPaymentMethodSetupPaymentMethod(b []byte, v
 	}
 
 	switch tn.TypeName {
+	case "BankAccountPaymentMethod":
+		*v = new(GetPaymentMethodSetupPaymentMethodSetupPaymentMethodBankAccountPaymentMethod)
+		return json.Unmarshal(b, *v)
 	case "CardPaymentMethod":
 		*v = new(GetPaymentMethodSetupPaymentMethodSetupPaymentMethodCardPaymentMethod)
 		return json.Unmarshal(b, *v)
@@ -6118,6 +7101,14 @@ func __marshalGetPaymentMethodSetupPaymentMethodSetupPaymentMethod(v *GetPayment
 
 	var typename string
 	switch v := (*v).(type) {
+	case *GetPaymentMethodSetupPaymentMethodSetupPaymentMethodBankAccountPaymentMethod:
+		typename = "BankAccountPaymentMethod"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*GetPaymentMethodSetupPaymentMethodSetupPaymentMethodBankAccountPaymentMethod
+		}{typename, v}
+		return json.Marshal(result)
 	case *GetPaymentMethodSetupPaymentMethodSetupPaymentMethodCardPaymentMethod:
 		typename = "CardPaymentMethod"
 
@@ -6134,10 +7125,37 @@ func __marshalGetPaymentMethodSetupPaymentMethodSetupPaymentMethod(v *GetPayment
 	}
 }
 
+// GetPaymentMethodSetupPaymentMethodSetupPaymentMethodBankAccountPaymentMethod includes the requested fields of the GraphQL type BankAccountPaymentMethod.
+// The GraphQL type's documentation follows.
+//
+// A saved bank account that payouts can go to. A bank account is always owned by an Entity, the Ledger's `platform_entity`.
+type GetPaymentMethodSetupPaymentMethodSetupPaymentMethodBankAccountPaymentMethod struct {
+	Typename *string `json:"__typename"`
+	// FRAGMENT ID of the saved Payment Method.
+	Id string `json:"id"`
+	// When the payment method was saved.
+	Created string `json:"created"`
+}
+
+// GetTypename returns GetPaymentMethodSetupPaymentMethodSetupPaymentMethodBankAccountPaymentMethod.Typename, and is useful for accessing the field via an interface.
+func (v *GetPaymentMethodSetupPaymentMethodSetupPaymentMethodBankAccountPaymentMethod) GetTypename() *string {
+	return v.Typename
+}
+
+// GetId returns GetPaymentMethodSetupPaymentMethodSetupPaymentMethodBankAccountPaymentMethod.Id, and is useful for accessing the field via an interface.
+func (v *GetPaymentMethodSetupPaymentMethodSetupPaymentMethodBankAccountPaymentMethod) GetId() string {
+	return v.Id
+}
+
+// GetCreated returns GetPaymentMethodSetupPaymentMethodSetupPaymentMethodBankAccountPaymentMethod.Created, and is useful for accessing the field via an interface.
+func (v *GetPaymentMethodSetupPaymentMethodSetupPaymentMethodBankAccountPaymentMethod) GetCreated() string {
+	return v.Created
+}
+
 // GetPaymentMethodSetupPaymentMethodSetupPaymentMethodCardPaymentMethod includes the requested fields of the GraphQL type CardPaymentMethod.
 // The GraphQL type's documentation follows.
 //
-// A saved card.
+// A saved card. A card is always owned by a User.
 type GetPaymentMethodSetupPaymentMethodSetupPaymentMethodCardPaymentMethod struct {
 	Typename *string `json:"__typename"`
 	// FRAGMENT ID of the saved Payment Method.
@@ -6207,17 +7225,19 @@ func (v *GetPaymentMethodSetupResponse) GetPaymentMethodSetup() GetPaymentMethod
 type GetPaymentPayment struct {
 	// The ID of this Payment.
 	Id string `json:"id"`
-	// The [Idempotency Key](https://fragment.dev/api-reference/api-overview#idempotency) the Payment was created with.
+	// The [Idempotency Key](https://fragment.dev/api-reference/api-overview#idempotency) the Payment was created with. FRAGMENT generates an opaque one for a received Payment.
 	Ik string `json:"ik"`
 	// The amount of this Payment, in whole cents.
 	Amount string `json:"amount"`
 	// The currency this Payment is denominated in.
 	Currency GetPaymentPaymentCurrency `json:"currency"`
+	// The payment network this Payment moves money over.
+	Rail PaymentRail `json:"rail"`
 	// The status of this Payment.
 	Status PaymentStatus `json:"status"`
-	// The Payment Type in the Schema this Payment was created from.
+	// The Payment Type in the Schema this Payment was created from. `NOT_PRESENT` on a Payment that has no Payment Type.
 	Type string `json:"type"`
-	// The version of the Payment Type.
+	// The version of the Payment Type. `0` on a Payment that has no Payment Type.
 	TypeVersion int `json:"typeVersion"`
 	// The mode of this Payment. Can be `sandbox` or `production`.
 	Mode PaymentMode `json:"mode"`
@@ -6241,6 +7261,9 @@ func (v *GetPaymentPayment) GetAmount() string { return v.Amount }
 
 // GetCurrency returns GetPaymentPayment.Currency, and is useful for accessing the field via an interface.
 func (v *GetPaymentPayment) GetCurrency() GetPaymentPaymentCurrency { return v.Currency }
+
+// GetRail returns GetPaymentPayment.Rail, and is useful for accessing the field via an interface.
+func (v *GetPaymentPayment) GetRail() PaymentRail { return v.Rail }
 
 // GetStatus returns GetPaymentPayment.Status, and is useful for accessing the field via an interface.
 func (v *GetPaymentPayment) GetStatus() PaymentStatus { return v.Status }
@@ -6354,6 +7377,116 @@ type GetPaymentResponse struct {
 
 // GetPayment returns GetPaymentResponse.Payment, and is useful for accessing the field via an interface.
 func (v *GetPaymentResponse) GetPayment() *GetPaymentPayment { return v.Payment }
+
+// GetPaymentRoutePaymentRoute includes the requested fields of the GraphQL type PaymentRoute.
+// The GraphQL type's documentation follows.
+//
+// A destination for funds sent into a payment account, with its own bank details.
+type GetPaymentRoutePaymentRoute struct {
+	// The FRAGMENT ID of this Payment Route.
+	Id string `json:"id"`
+	// The [Idempotency Key](https://fragment.dev/api-reference/api-overview#idempotency) this Payment Route was created with.
+	Ik string `json:"ik"`
+	// The status of this Payment Route. It can receive funds once it is `active`.
+	Status PaymentRouteStatus `json:"status"`
+	// The type of this Payment Route. It is a Route Type in the Schema linked to the Ledger.
+	Type string `json:"type"`
+	// The version of the Route Type.
+	TypeVersion int `json:"typeVersion"`
+	// Parameters the Payment Route was created with.
+	Parameters json.RawMessage `json:"parameters"`
+	// When this Payment Route was created.
+	Created string `json:"created"`
+	// The set of tags attached to this Payment Route, resolved from the parameters when it was created.
+	Tags []GetPaymentRoutePaymentRouteTagsPaymentRouteTag `json:"tags"`
+	// The bank details for paying into this Payment Route by ACH. Null unless the Payment Route is `active`.
+	AchReceivingDetails *GetPaymentRoutePaymentRouteAchReceivingDetails `json:"achReceivingDetails"`
+}
+
+// GetId returns GetPaymentRoutePaymentRoute.Id, and is useful for accessing the field via an interface.
+func (v *GetPaymentRoutePaymentRoute) GetId() string { return v.Id }
+
+// GetIk returns GetPaymentRoutePaymentRoute.Ik, and is useful for accessing the field via an interface.
+func (v *GetPaymentRoutePaymentRoute) GetIk() string { return v.Ik }
+
+// GetStatus returns GetPaymentRoutePaymentRoute.Status, and is useful for accessing the field via an interface.
+func (v *GetPaymentRoutePaymentRoute) GetStatus() PaymentRouteStatus { return v.Status }
+
+// GetType returns GetPaymentRoutePaymentRoute.Type, and is useful for accessing the field via an interface.
+func (v *GetPaymentRoutePaymentRoute) GetType() string { return v.Type }
+
+// GetTypeVersion returns GetPaymentRoutePaymentRoute.TypeVersion, and is useful for accessing the field via an interface.
+func (v *GetPaymentRoutePaymentRoute) GetTypeVersion() int { return v.TypeVersion }
+
+// GetParameters returns GetPaymentRoutePaymentRoute.Parameters, and is useful for accessing the field via an interface.
+func (v *GetPaymentRoutePaymentRoute) GetParameters() json.RawMessage { return v.Parameters }
+
+// GetCreated returns GetPaymentRoutePaymentRoute.Created, and is useful for accessing the field via an interface.
+func (v *GetPaymentRoutePaymentRoute) GetCreated() string { return v.Created }
+
+// GetTags returns GetPaymentRoutePaymentRoute.Tags, and is useful for accessing the field via an interface.
+func (v *GetPaymentRoutePaymentRoute) GetTags() []GetPaymentRoutePaymentRouteTagsPaymentRouteTag {
+	return v.Tags
+}
+
+// GetAchReceivingDetails returns GetPaymentRoutePaymentRoute.AchReceivingDetails, and is useful for accessing the field via an interface.
+func (v *GetPaymentRoutePaymentRoute) GetAchReceivingDetails() *GetPaymentRoutePaymentRouteAchReceivingDetails {
+	return v.AchReceivingDetails
+}
+
+// GetPaymentRoutePaymentRouteAchReceivingDetails includes the requested fields of the GraphQL type PaymentRouteAchReceivingDetails.
+// The GraphQL type's documentation follows.
+//
+// The bank details a sender uses to pay into a Payment Route by ACH.
+type GetPaymentRoutePaymentRouteAchReceivingDetails struct {
+	// The account number.
+	AccountNumber string `json:"accountNumber"`
+	// The ABA routing number of the account.
+	RoutingNumber string `json:"routingNumber"`
+	// The name of the bank that holds the account.
+	BankName *string `json:"bankName"`
+}
+
+// GetAccountNumber returns GetPaymentRoutePaymentRouteAchReceivingDetails.AccountNumber, and is useful for accessing the field via an interface.
+func (v *GetPaymentRoutePaymentRouteAchReceivingDetails) GetAccountNumber() string {
+	return v.AccountNumber
+}
+
+// GetRoutingNumber returns GetPaymentRoutePaymentRouteAchReceivingDetails.RoutingNumber, and is useful for accessing the field via an interface.
+func (v *GetPaymentRoutePaymentRouteAchReceivingDetails) GetRoutingNumber() string {
+	return v.RoutingNumber
+}
+
+// GetBankName returns GetPaymentRoutePaymentRouteAchReceivingDetails.BankName, and is useful for accessing the field via an interface.
+func (v *GetPaymentRoutePaymentRouteAchReceivingDetails) GetBankName() *string { return v.BankName }
+
+// GetPaymentRoutePaymentRouteTagsPaymentRouteTag includes the requested fields of the GraphQL type PaymentRouteTag.
+// The GraphQL type's documentation follows.
+//
+// A tag on a Payment Route.
+type GetPaymentRoutePaymentRouteTagsPaymentRouteTag struct {
+	// The key of this tag.
+	Key string `json:"key"`
+	// The value associated with this tag's key.
+	Value string `json:"value"`
+}
+
+// GetKey returns GetPaymentRoutePaymentRouteTagsPaymentRouteTag.Key, and is useful for accessing the field via an interface.
+func (v *GetPaymentRoutePaymentRouteTagsPaymentRouteTag) GetKey() string { return v.Key }
+
+// GetValue returns GetPaymentRoutePaymentRouteTagsPaymentRouteTag.Value, and is useful for accessing the field via an interface.
+func (v *GetPaymentRoutePaymentRouteTagsPaymentRouteTag) GetValue() string { return v.Value }
+
+// GetPaymentRouteResponse is returned by GetPaymentRoute on success.
+type GetPaymentRouteResponse struct {
+	// Get a single Payment Route by its ID or Idempotency Key in a Ledger.
+	PaymentRoute *GetPaymentRoutePaymentRoute `json:"paymentRoute"`
+}
+
+// GetPaymentRoute returns GetPaymentRouteResponse.PaymentRoute, and is useful for accessing the field via an interface.
+func (v *GetPaymentRouteResponse) GetPaymentRoute() *GetPaymentRoutePaymentRoute {
+	return v.PaymentRoute
+}
 
 // GetSchemaResponse is returned by GetSchema on success.
 type GetSchemaResponse struct {
@@ -6881,9 +8014,9 @@ func (v *Int96Filter) GetNe() *string { return v.Ne }
 
 // A set of conditions that a Ledger Account must meet for an operation to succeed.
 type LedgerAccountConditionInput struct {
-	// A condition that the ownBalance field must satisfy. Note that this condition always applies to the latest balance, not to balances at a specific date or time. See [Read balances](/guides/read-balances) for more on the different types of Ledger Account balances.
+	// A condition that the ownBalance field must satisfy. Note that this condition always applies to the latest balance, not to balances at a specific date or time. See [Read balances](/docs/read-balances) for more on the different types of Ledger Account balances.
 	OwnBalance *Int96ConditionInput `json:"ownBalance"`
-	// A condition that the totalBalance field must satisfy. Note that this condition always applies to the latest balance, not to balances at a specific date or time. See [Read balances](/guides/read-balances) for more on the different types of Ledger Account balances.
+	// A condition that the totalBalance field must satisfy. Note that this condition always applies to the latest balance, not to balances at a specific date or time. See [Read balances](/docs/read-balances) for more on the different types of Ledger Account balances.
 	TotalBalance *Int96ConditionInput `json:"totalBalance"`
 }
 
@@ -6894,32 +8027,32 @@ func (v *LedgerAccountConditionInput) GetOwnBalance() *Int96ConditionInput { ret
 func (v *LedgerAccountConditionInput) GetTotalBalance() *Int96ConditionInput { return v.TotalBalance }
 
 // The payload configuring the consistency for this Ledger Account.
-// See [Configure consistency](https://fragment.dev/guides/configure-consistency).
+// See [Configure consistency](https://fragment.dev/docs/configure-consistency).
 type LedgerAccountConsistencyConfigInput struct {
 	// The consistency configuration for Ledger Entry Groups affecting this account.
 	//
-	// See [Configure consistency](https://fragment.dev/guides/configure-consistency).
+	// See [Configure consistency](https://fragment.dev/docs/configure-consistency).
 	Groups []LedgerAccountGroupConsistencyConfigInput `json:"groups"`
 	// If set to `strong`, then a Ledger Account's `lines` updates will be strongly consistent with the API response.
 	// This Ledger Account's balance will be updated and available for strongly consistent reads before you receive an API response.
 	//
 	// Otherwise if unset or set to `eventual`, `lines` updates are applied asynchronously and may not be immediately reflected in queries.
 	//
-	// See [Configure consistency](https://fragment.dev/guides/configure-consistency).
+	// See [Configure consistency](https://fragment.dev/docs/configure-consistency).
 	Lines *LedgerLinesConsistencyMode `json:"lines"`
 	// If set to `strong`, then a Ledger Account's `ownBalance` updates will be strongly consistent with the API response.
 	// This Ledger Account's balance will be updated and available for strongly consistent reads before you receive an API response.
 	//
 	// Otherwise if unset or set to `eventual`, `ownBalance` updates are applied asynchronously and may not be immediately reflected in queries.
 	//
-	// See [Configure consistency](https://fragment.dev/guides/configure-consistency).
+	// See [Configure consistency](https://fragment.dev/docs/configure-consistency).
 	OwnBalanceUpdates *BalanceUpdateConsistencyMode `json:"ownBalanceUpdates"`
 	// EXPERIMENTAL: If set to `strong`, then a Ledger Account's `totalBalance` updates will be strongly consistent with the API response.
 	// This Ledger Account's balance will be updated and available for strongly consistent reads before you receive an API response.
 	//
 	// Otherwise if unset or set to `eventual`, `totalBalance` updates are applied asynchronously and may not be immediately reflected in queries.
 	//
-	// See [Configure consistency](https://fragment.dev/guides/configure-consistency).
+	// See [Configure consistency](https://fragment.dev/docs/configure-consistency).
 	TotalBalanceUpdates *BalanceUpdateConsistencyMode `json:"totalBalanceUpdates"`
 }
 
@@ -6978,7 +8111,7 @@ type LedgerAccountGroupConsistencyConfigInput struct {
 	//
 	// Otherwise if unset or set to `eventual`, Ledger Entry Group `ownBalance` updates are applied asynchronously and may not be immediately reflected in queries.
 	//
-	// See [Configure consistency](https://fragment.dev/guides/configure-consistency).
+	// See [Configure consistency](https://fragment.dev/docs/configure-consistency).
 	OwnBalanceUpdates BalanceUpdateConsistencyMode `json:"ownBalanceUpdates"`
 }
 
@@ -7044,6 +8177,8 @@ var AllLedgerDataMigrationStatus = []LedgerDataMigrationStatus{
 }
 
 type LedgerEntriesFilterSet struct {
+	// Use this filter to filter Ledger Entries by their `created` timestamp. This is the wall-clock time when the Ledger Entry was created.
+	Created *DateTimeFilter `json:"created"`
 	// Use this filter to filter Ledger Entries by their `posted` date.
 	Date *DateFilter `json:"date"`
 	// Use this to filter Ledger Entries by groups. The response will include entries that contain or do not contain specific groups.
@@ -7065,6 +8200,9 @@ type LedgerEntriesFilterSet struct {
 	// Use this to filter Ledger Entries by their type version.
 	TypeVersion *StringFilter `json:"typeVersion"`
 }
+
+// GetCreated returns LedgerEntriesFilterSet.Created, and is useful for accessing the field via an interface.
+func (v *LedgerEntriesFilterSet) GetCreated() *DateTimeFilter { return v.Created }
 
 // GetDate returns LedgerEntriesFilterSet.Date, and is useful for accessing the field via an interface.
 func (v *LedgerEntriesFilterSet) GetDate() *DateFilter { return v.Date }
@@ -7199,7 +8337,7 @@ type LedgerEntryInput struct {
 	Ledger *LedgerMatchInput `json:"ledger"`
 	// The Ledger Lines to create as part of this Ledger Entry. This cannot be used with Ledger Entries that have a 'type' i.e.  Ledger Entries defined in the Schema. This can be useful during non-routine operations such as an incident. It is not recommended to use 'lines' during routine operations.
 	Lines []LedgerLineInput `json:"lines"`
-	// Parameters to be included in a templated Ledger Entry. All provided parameters must be present in the typed Ledger Entry within the Schema linked to the provided Ledger.
+	// Parameters to be included in a templated Ledger Entry. All provided parameters must be present in the typed Ledger Entry within the Schema linked to the provided Ledger. A Ledger Entry can have up to 1000 parameters, where each scalar parameter, each key in each element of a repeated parameter, and each empty element counts as one. Its parameters can be up to 262144 bytes, measured as UTF-8 JSON.
 	Parameters *json.RawMessage `json:"parameters"`
 	// ISO 8601 timestamp to post this Ledger Entry e.g. "2021-01-01" or "2021-01-01T16:45:00Z". Will error out if supplied to reconcileTx or createOrder since the transaction timestamp will be used instead
 	Posted *string `json:"posted"`
@@ -7579,7 +8717,7 @@ func (v *ListLedgerAccountBalancesLedgerLedgerAccountsLedgerAccountsConnectionNo
 // ListLedgerAccountBalancesLedgerLedgerAccountsLedgerAccountsConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type ListLedgerAccountBalancesLedgerLedgerAccountsLedgerAccountsConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -7715,7 +8853,7 @@ func (v *ListLedgerAccountsLedgerLedgerAccountsLedgerAccountsConnectionNodesLedg
 // ListLedgerAccountsLedgerLedgerAccountsLedgerAccountsConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type ListLedgerAccountsLedgerLedgerAccountsLedgerAccountsConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -7870,7 +9008,7 @@ func (v *ListLedgerEntriesLedgerLedgerEntriesLedgerEntriesConnectionNodesLedgerE
 // ListLedgerEntriesLedgerLedgerEntriesLedgerEntriesConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type ListLedgerEntriesLedgerLedgerEntriesLedgerEntriesConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -8019,7 +9157,7 @@ func (v *ListLedgerEntryGroupBalancesLedgerEntryGroupBalancesLedgerEntryGroupBal
 // ListLedgerEntryGroupBalancesLedgerEntryGroupBalancesLedgerEntryGroupBalanceConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type ListLedgerEntryGroupBalancesLedgerEntryGroupBalancesLedgerEntryGroupBalanceConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -8335,7 +9473,7 @@ func (v *ListMultiCurrencyLedgerAccountBalancesLedgerLedgerAccountsLedgerAccount
 // ListMultiCurrencyLedgerAccountBalancesLedgerLedgerAccountsLedgerAccountsConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type ListMultiCurrencyLedgerAccountBalancesLedgerLedgerAccountsLedgerAccountsConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -8374,14 +9512,337 @@ func (v *ListMultiCurrencyLedgerAccountBalancesResponse) GetLedger() *ListMultiC
 	return v.Ledger
 }
 
+// ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection includes the requested fields of the GraphQL type PaymentMethodsConnection.
+// The GraphQL type's documentation follows.
+//
+// A page of Payment Methods.
+type ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection struct {
+	// The Payment Methods in this page.
+	Nodes []ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod `json:"-"`
+	// The pagination info for this page.
+	PageInfo ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionPageInfo `json:"pageInfo"`
+}
+
+// GetNodes returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection.Nodes, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection) GetNodes() []ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod {
+	return v.Nodes
+}
+
+// GetPageInfo returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection.PageInfo, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection) GetPageInfo() ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionPageInfo {
+	return v.PageInfo
+}
+
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection
+		Nodes []json.RawMessage `json:"nodes"`
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	{
+		dst := &v.Nodes
+		src := firstPass.Nodes
+		*dst = make(
+			[]ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod,
+			len(src))
+		for i, src := range src {
+			dst := &(*dst)[i]
+			if len(src) != 0 && string(src) != "null" {
+				err = __unmarshalListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod(
+					src, dst)
+				if err != nil {
+					return fmt.Errorf(
+						"unable to unmarshal ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection.Nodes: %w", err)
+				}
+			}
+		}
+	}
+	return nil
+}
+
+type __premarshalListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection struct {
+	Nodes []json.RawMessage `json:"nodes"`
+
+	PageInfo ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionPageInfo `json:"pageInfo"`
+}
+
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection) __premarshalJSON() (*__premarshalListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection, error) {
+	var retval __premarshalListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection
+
+	{
+
+		dst := &retval.Nodes
+		src := v.Nodes
+		*dst = make(
+			[]json.RawMessage,
+			len(src))
+		for i, src := range src {
+			dst := &(*dst)[i]
+			var err error
+			*dst, err = __marshalListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod(
+				&src)
+			if err != nil {
+				return nil, fmt.Errorf(
+					"unable to marshal ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection.Nodes: %w", err)
+			}
+		}
+	}
+	retval.PageInfo = v.PageInfo
+	return &retval, nil
+}
+
+// ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod includes the requested fields of the GraphQL type BankAccountPaymentMethod.
+// The GraphQL type's documentation follows.
+//
+// A saved bank account that payouts can go to. A bank account is always owned by an Entity, the Ledger's `platform_entity`.
+type ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod struct {
+	Typename *string `json:"__typename"`
+	// FRAGMENT ID of the saved Payment Method.
+	Id string `json:"id"`
+	// When the payment method was saved.
+	Created string `json:"created"`
+	// The name of the bank, or null when it is not known.
+	BankName *string `json:"bankName"`
+	// The last four digits of the account number.
+	Last4 string `json:"last4"`
+}
+
+// GetTypename returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod.Typename, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod) GetTypename() *string {
+	return v.Typename
+}
+
+// GetId returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod.Id, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod) GetId() string {
+	return v.Id
+}
+
+// GetCreated returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod.Created, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod) GetCreated() string {
+	return v.Created
+}
+
+// GetBankName returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod.BankName, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod) GetBankName() *string {
+	return v.BankName
+}
+
+// GetLast4 returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod.Last4, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod) GetLast4() string {
+	return v.Last4
+}
+
+// ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod includes the requested fields of the GraphQL type CardPaymentMethod.
+// The GraphQL type's documentation follows.
+//
+// A saved card. A card is always owned by a User.
+type ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod struct {
+	Typename *string `json:"__typename"`
+	// FRAGMENT ID of the saved Payment Method.
+	Id string `json:"id"`
+	// When the payment method was saved.
+	Created string `json:"created"`
+	// The card network, for example `visa` or `mastercard`.
+	Brand string `json:"brand"`
+	// The last four digits of the card number.
+	Last4 string `json:"last4"`
+	// The card's expiry month, 1–12.
+	ExpiryMonth int `json:"expiryMonth"`
+	// The card's four-digit expiry year.
+	ExpiryYear int `json:"expiryYear"`
+}
+
+// GetTypename returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod.Typename, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod) GetTypename() *string {
+	return v.Typename
+}
+
+// GetId returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod.Id, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod) GetId() string {
+	return v.Id
+}
+
+// GetCreated returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod.Created, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod) GetCreated() string {
+	return v.Created
+}
+
+// GetBrand returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod.Brand, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod) GetBrand() string {
+	return v.Brand
+}
+
+// GetLast4 returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod.Last4, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod) GetLast4() string {
+	return v.Last4
+}
+
+// GetExpiryMonth returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod.ExpiryMonth, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod) GetExpiryMonth() int {
+	return v.ExpiryMonth
+}
+
+// GetExpiryYear returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod.ExpiryYear, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod) GetExpiryYear() int {
+	return v.ExpiryYear
+}
+
+// ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod includes the requested fields of the GraphQL interface PaymentMethod.
+//
+// ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod is implemented by the following types:
+// ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod
+// ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod
+// The GraphQL type's documentation follows.
+//
+// A saved payment method.
+type ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod interface {
+	implementsGraphQLInterfaceListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod()
+	// GetTypename returns the receiver's concrete GraphQL type-name (see interface doc for possible values).
+	GetTypename() *string
+	// GetId returns the interface-field "id" from its implementation.
+	// The GraphQL interface field's documentation follows.
+	//
+	// FRAGMENT ID of the saved Payment Method.
+	GetId() string
+	// GetCreated returns the interface-field "created" from its implementation.
+	// The GraphQL interface field's documentation follows.
+	//
+	// When the payment method was saved.
+	GetCreated() string
+}
+
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod) implementsGraphQLInterfaceListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod() {
+}
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod) implementsGraphQLInterfaceListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod() {
+}
+
+func __unmarshalListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod(b []byte, v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod) error {
+	if string(b) == "null" {
+		return nil
+	}
+
+	var tn struct {
+		TypeName string `json:"__typename"`
+	}
+	err := json.Unmarshal(b, &tn)
+	if err != nil {
+		return err
+	}
+
+	switch tn.TypeName {
+	case "BankAccountPaymentMethod":
+		*v = new(ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod)
+		return json.Unmarshal(b, *v)
+	case "CardPaymentMethod":
+		*v = new(ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod)
+		return json.Unmarshal(b, *v)
+	case "":
+		return fmt.Errorf(
+			"response was missing PaymentMethod.__typename")
+	default:
+		return fmt.Errorf(
+			`unexpected concrete type for ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod: "%v"`, tn.TypeName)
+	}
+}
+
+func __marshalListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod(v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod) ([]byte, error) {
+
+	var typename string
+	switch v := (*v).(type) {
+	case *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod:
+		typename = "BankAccountPaymentMethod"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod
+		}{typename, v}
+		return json.Marshal(result)
+	case *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod:
+		typename = "CardPaymentMethod"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod
+		}{typename, v}
+		return json.Marshal(result)
+	case nil:
+		return []byte("null"), nil
+	default:
+		return nil, fmt.Errorf(
+			`unexpected concrete type for ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod: "%T"`, v)
+	}
+}
+
+// ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
+// The GraphQL type's documentation follows.
+//
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
+type ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionPageInfo struct {
+	HasNextPage     bool    `json:"hasNextPage"`
+	EndCursor       *string `json:"endCursor"`
+	HasPreviousPage bool    `json:"hasPreviousPage"`
+	StartCursor     *string `json:"startCursor"`
+}
+
+// GetHasNextPage returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionPageInfo.HasNextPage, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionPageInfo) GetHasNextPage() bool {
+	return v.HasNextPage
+}
+
+// GetEndCursor returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionPageInfo.EndCursor, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionPageInfo) GetEndCursor() *string {
+	return v.EndCursor
+}
+
+// GetHasPreviousPage returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionPageInfo.HasPreviousPage, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionPageInfo) GetHasPreviousPage() bool {
+	return v.HasPreviousPage
+}
+
+// GetStartCursor returns ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionPageInfo.StartCursor, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnectionPageInfo) GetStartCursor() *string {
+	return v.StartCursor
+}
+
+// ListPaymentMethodsByOwnerResponse is returned by ListPaymentMethodsByOwner on success.
+type ListPaymentMethodsByOwnerResponse struct {
+	// List the Payment Methods saved in a Ledger for one owner, newest first. Deleted Payment Methods are not listed.
+	PaymentMethods ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection `json:"paymentMethods"`
+}
+
+// GetPaymentMethods returns ListPaymentMethodsByOwnerResponse.PaymentMethods, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsByOwnerResponse) GetPaymentMethods() ListPaymentMethodsByOwnerPaymentMethodsPaymentMethodsConnection {
+	return v.PaymentMethods
+}
+
 // ListPaymentMethodsPaymentMethodsPaymentMethodsConnection includes the requested fields of the GraphQL type PaymentMethodsConnection.
 // The GraphQL type's documentation follows.
 //
-// A list of Payment Methods, all in one page.
+// A page of Payment Methods.
 type ListPaymentMethodsPaymentMethodsPaymentMethodsConnection struct {
-	// Every Payment Method in the list.
+	// The Payment Methods in this page.
 	Nodes []ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod `json:"-"`
-	// The pagination info for this list. It never reports another page.
+	// The pagination info for this page.
 	PageInfo ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionPageInfo `json:"pageInfo"`
 }
 
@@ -8473,10 +9934,37 @@ func (v *ListPaymentMethodsPaymentMethodsPaymentMethodsConnection) __premarshalJ
 	return &retval, nil
 }
 
+// ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod includes the requested fields of the GraphQL type BankAccountPaymentMethod.
+// The GraphQL type's documentation follows.
+//
+// A saved bank account that payouts can go to. A bank account is always owned by an Entity, the Ledger's `platform_entity`.
+type ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod struct {
+	Typename *string `json:"__typename"`
+	// FRAGMENT ID of the saved Payment Method.
+	Id string `json:"id"`
+	// When the payment method was saved.
+	Created string `json:"created"`
+}
+
+// GetTypename returns ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod.Typename, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod) GetTypename() *string {
+	return v.Typename
+}
+
+// GetId returns ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod.Id, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod) GetId() string {
+	return v.Id
+}
+
+// GetCreated returns ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod.Created, and is useful for accessing the field via an interface.
+func (v *ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod) GetCreated() string {
+	return v.Created
+}
+
 // ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod includes the requested fields of the GraphQL type CardPaymentMethod.
 // The GraphQL type's documentation follows.
 //
-// A saved card.
+// A saved card. A card is always owned by a User.
 type ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod struct {
 	Typename *string `json:"__typename"`
 	// FRAGMENT ID of the saved Payment Method.
@@ -8531,10 +10019,11 @@ func (v *ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesCardPaymen
 // ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod includes the requested fields of the GraphQL interface PaymentMethod.
 //
 // ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod is implemented by the following types:
+// ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod
 // ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod
 // The GraphQL type's documentation follows.
 //
-// A payment method saved for a User.
+// A saved payment method.
 type ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod interface {
 	implementsGraphQLInterfaceListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod()
 	// GetTypename returns the receiver's concrete GraphQL type-name (see interface doc for possible values).
@@ -8551,6 +10040,8 @@ type ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod 
 	GetCreated() string
 }
 
+func (v *ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod) implementsGraphQLInterfaceListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod() {
+}
 func (v *ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod) implementsGraphQLInterfaceListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesPaymentMethod() {
 }
 
@@ -8568,6 +10059,9 @@ func __unmarshalListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesPay
 	}
 
 	switch tn.TypeName {
+	case "BankAccountPaymentMethod":
+		*v = new(ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod)
+		return json.Unmarshal(b, *v)
 	case "CardPaymentMethod":
 		*v = new(ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod)
 		return json.Unmarshal(b, *v)
@@ -8584,6 +10078,14 @@ func __marshalListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesPayme
 
 	var typename string
 	switch v := (*v).(type) {
+	case *ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod:
+		typename = "BankAccountPaymentMethod"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesBankAccountPaymentMethod
+		}{typename, v}
+		return json.Marshal(result)
 	case *ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesCardPaymentMethod:
 		typename = "CardPaymentMethod"
 
@@ -8603,7 +10105,7 @@ func __marshalListPaymentMethodsPaymentMethodsPaymentMethodsConnectionNodesPayme
 // ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -8633,7 +10135,7 @@ func (v *ListPaymentMethodsPaymentMethodsPaymentMethodsConnectionPageInfo) GetSt
 
 // ListPaymentMethodsResponse is returned by ListPaymentMethods on success.
 type ListPaymentMethodsResponse struct {
-	// List the Payment Methods a User saved in a Ledger, newest first. Deleted Payment Methods are not listed.
+	// List the Payment Methods saved in a Ledger for one owner, newest first. Deleted Payment Methods are not listed.
 	PaymentMethods ListPaymentMethodsPaymentMethodsPaymentMethodsConnection `json:"paymentMethods"`
 }
 
@@ -8684,17 +10186,19 @@ func (v *ListPaymentsLedgerPaymentsPaymentsConnection) GetPageInfo() ListPayment
 type ListPaymentsLedgerPaymentsPaymentsConnectionNodesPayment struct {
 	// The ID of this Payment.
 	Id string `json:"id"`
-	// The [Idempotency Key](https://fragment.dev/api-reference/api-overview#idempotency) the Payment was created with.
+	// The [Idempotency Key](https://fragment.dev/api-reference/api-overview#idempotency) the Payment was created with. FRAGMENT generates an opaque one for a received Payment.
 	Ik string `json:"ik"`
 	// The amount of this Payment, in whole cents.
 	Amount string `json:"amount"`
 	// The currency this Payment is denominated in.
 	Currency ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentCurrency `json:"currency"`
+	// The payment network this Payment moves money over.
+	Rail PaymentRail `json:"rail"`
 	// The status of this Payment.
 	Status PaymentStatus `json:"status"`
-	// The Payment Type in the Schema this Payment was created from.
+	// The Payment Type in the Schema this Payment was created from. `NOT_PRESENT` on a Payment that has no Payment Type.
 	Type string `json:"type"`
-	// The version of the Payment Type.
+	// The version of the Payment Type. `0` on a Payment that has no Payment Type.
 	TypeVersion int    `json:"typeVersion"`
 	Created     string `json:"created"`
 	// The amount refunded from this Payment, in whole cents.
@@ -8717,6 +10221,11 @@ func (v *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPayment) GetAmount() s
 // GetCurrency returns ListPaymentsLedgerPaymentsPaymentsConnectionNodesPayment.Currency, and is useful for accessing the field via an interface.
 func (v *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPayment) GetCurrency() ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentCurrency {
 	return v.Currency
+}
+
+// GetRail returns ListPaymentsLedgerPaymentsPaymentsConnectionNodesPayment.Rail, and is useful for accessing the field via an interface.
+func (v *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPayment) GetRail() PaymentRail {
+	return v.Rail
 }
 
 // GetStatus returns ListPaymentsLedgerPaymentsPaymentsConnectionNodesPayment.Status, and is useful for accessing the field via an interface.
@@ -8820,7 +10329,7 @@ func (v *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentRefundsPaymentR
 // ListPaymentsLedgerPaymentsPaymentsConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
 // The GraphQL type's documentation follows.
 //
-// An object containing [pagination](https://fragment.dev/guides/query-data#basics-pagination) details.
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
 type ListPaymentsLedgerPaymentsPaymentsConnectionPageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	EndCursor       *string `json:"endCursor"`
@@ -8856,6 +10365,73 @@ type ListPaymentsResponse struct {
 
 // GetLedger returns ListPaymentsResponse.Ledger, and is useful for accessing the field via an interface.
 func (v *ListPaymentsResponse) GetLedger() *ListPaymentsLedger { return v.Ledger }
+
+// ListWebhookSubscriptionsResponse is returned by ListWebhookSubscriptions on success.
+type ListWebhookSubscriptionsResponse struct {
+	WebhookSubscriptions ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnection `json:"webhookSubscriptions"`
+}
+
+// GetWebhookSubscriptions returns ListWebhookSubscriptionsResponse.WebhookSubscriptions, and is useful for accessing the field via an interface.
+func (v *ListWebhookSubscriptionsResponse) GetWebhookSubscriptions() ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnection {
+	return v.WebhookSubscriptions
+}
+
+// ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnection includes the requested fields of the GraphQL type WebhookSubscriptionsConnection.
+type ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnection struct {
+	Nodes    []ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionNodesWebhookSubscription `json:"nodes"`
+	PageInfo ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionPageInfo                   `json:"pageInfo"`
+}
+
+// GetNodes returns ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnection.Nodes, and is useful for accessing the field via an interface.
+func (v *ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnection) GetNodes() []ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionNodesWebhookSubscription {
+	return v.Nodes
+}
+
+// GetPageInfo returns ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnection.PageInfo, and is useful for accessing the field via an interface.
+func (v *ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnection) GetPageInfo() ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionPageInfo {
+	return v.PageInfo
+}
+
+// ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionNodesWebhookSubscription includes the requested fields of the GraphQL type WebhookSubscription.
+type ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionNodesWebhookSubscription struct {
+	Id      string `json:"id"`
+	Url     string `json:"url"`
+	Created string `json:"created"`
+}
+
+// GetId returns ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionNodesWebhookSubscription.Id, and is useful for accessing the field via an interface.
+func (v *ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionNodesWebhookSubscription) GetId() string {
+	return v.Id
+}
+
+// GetUrl returns ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionNodesWebhookSubscription.Url, and is useful for accessing the field via an interface.
+func (v *ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionNodesWebhookSubscription) GetUrl() string {
+	return v.Url
+}
+
+// GetCreated returns ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionNodesWebhookSubscription.Created, and is useful for accessing the field via an interface.
+func (v *ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionNodesWebhookSubscription) GetCreated() string {
+	return v.Created
+}
+
+// ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
+// The GraphQL type's documentation follows.
+//
+// An object containing [pagination](https://fragment.dev/docs/query-data#basics-pagination) details.
+type ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionPageInfo struct {
+	HasNextPage bool    `json:"hasNextPage"`
+	EndCursor   *string `json:"endCursor"`
+}
+
+// GetHasNextPage returns ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionPageInfo.HasNextPage, and is useful for accessing the field via an interface.
+func (v *ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionPageInfo) GetHasNextPage() bool {
+	return v.HasNextPage
+}
+
+// GetEndCursor returns ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionPageInfo.EndCursor, and is useful for accessing the field via an interface.
+func (v *ListWebhookSubscriptionsWebhookSubscriptionsWebhookSubscriptionsConnectionPageInfo) GetEndCursor() *string {
+	return v.EndCursor
+}
 
 // MigrateLedgerEntryMigrateLedgerEntryBadRequestError includes the requested fields of the GraphQL type BadRequestError.
 // The GraphQL type's documentation follows.
@@ -9480,6 +11056,20 @@ func (v *MigrateLedgerEntryResponse) __premarshalJSON() (*__premarshalMigrateLed
 	return &retval, nil
 }
 
+// Filter by the owner of the Payment Method. Set exactly one of `user` or `entity`.
+type OwnerFilter struct {
+	// Filter by the Entity that owns the Payment Method.
+	Entity *EntityFilter `json:"entity"`
+	// Filter by the User who owns the Payment Method.
+	User *UserFilter `json:"user"`
+}
+
+// GetEntity returns OwnerFilter.Entity, and is useful for accessing the field via an interface.
+func (v *OwnerFilter) GetEntity() *EntityFilter { return v.Entity }
+
+// GetUser returns OwnerFilter.User, and is useful for accessing the field via an interface.
+func (v *OwnerFilter) GetUser() *UserFilter { return v.User }
+
 // Status of a Payment attempt.
 type PaymentAttemptStatus string
 
@@ -9506,6 +11096,25 @@ var AllPaymentCurrencyCode = []PaymentCurrencyCode{
 	PaymentCurrencyCodeUsd,
 }
 
+// Specify a Payment by `id`, or by `ledger` and `ik`.
+type PaymentMatchInput struct {
+	// The FRAGMENT ID of the Payment.
+	Id *string `json:"id"`
+	// The Idempotency Key the Payment was created with.
+	Ik *string `json:"ik"`
+	// The Ledger the Payment belongs to.
+	Ledger *LedgerMatchInput `json:"ledger"`
+}
+
+// GetId returns PaymentMatchInput.Id, and is useful for accessing the field via an interface.
+func (v *PaymentMatchInput) GetId() *string { return v.Id }
+
+// GetIk returns PaymentMatchInput.Ik, and is useful for accessing the field via an interface.
+func (v *PaymentMatchInput) GetIk() *string { return v.Ik }
+
+// GetLedger returns PaymentMatchInput.Ledger, and is useful for accessing the field via an interface.
+func (v *PaymentMatchInput) GetLedger() *LedgerMatchInput { return v.Ledger }
+
 // Specify a saved Payment Method by its ID.
 type PaymentMethodMatchInput struct {
 	// FRAGMENT ID of the Payment Method.
@@ -9519,16 +11128,12 @@ func (v *PaymentMethodMatchInput) GetId() string { return v.Id }
 type PaymentMethodSetupStatus string
 
 const (
-	PaymentMethodSetupStatusCanceled           PaymentMethodSetupStatus = "canceled"
-	PaymentMethodSetupStatusNeedsAction        PaymentMethodSetupStatus = "needs_action"
 	PaymentMethodSetupStatusNeedsPaymentMethod PaymentMethodSetupStatus = "needs_payment_method"
 	PaymentMethodSetupStatusProcessing         PaymentMethodSetupStatus = "processing"
 	PaymentMethodSetupStatusSaved              PaymentMethodSetupStatus = "saved"
 )
 
 var AllPaymentMethodSetupStatus = []PaymentMethodSetupStatus{
-	PaymentMethodSetupStatusCanceled,
-	PaymentMethodSetupStatusNeedsAction,
 	PaymentMethodSetupStatusNeedsPaymentMethod,
 	PaymentMethodSetupStatusProcessing,
 	PaymentMethodSetupStatusSaved,
@@ -9547,6 +11152,21 @@ var AllPaymentMode = []PaymentMode{
 	PaymentModeSandbox,
 }
 
+// A payment network a Payment moves money over.
+type PaymentRail string
+
+const (
+	// The ACH network.
+	PaymentRailAch PaymentRail = "ach"
+	// Card networks.
+	PaymentRailCard PaymentRail = "card"
+)
+
+var AllPaymentRail = []PaymentRail{
+	PaymentRailAch,
+	PaymentRailCard,
+}
+
 // Status of a Payment refund.
 type PaymentRefundStatus string
 
@@ -9562,6 +11182,40 @@ var AllPaymentRefundStatus = []PaymentRefundStatus{
 	PaymentRefundStatusSettled,
 }
 
+// Specify a Payment Route by using `id`, or `ik` and `ledger`, or all three when they name the same Payment Route.
+type PaymentRouteMatchInput struct {
+	// The FRAGMENT ID of the Payment Route.
+	Id *string `json:"id"`
+	// The IK passed to `createPaymentRoute`. Required if you have not provided `id`.
+	Ik *string `json:"ik"`
+	// The Ledger the Payment Route belongs to. Required if you have not provided `id`.
+	Ledger *LedgerMatchInput `json:"ledger"`
+}
+
+// GetId returns PaymentRouteMatchInput.Id, and is useful for accessing the field via an interface.
+func (v *PaymentRouteMatchInput) GetId() *string { return v.Id }
+
+// GetIk returns PaymentRouteMatchInput.Ik, and is useful for accessing the field via an interface.
+func (v *PaymentRouteMatchInput) GetIk() *string { return v.Ik }
+
+// GetLedger returns PaymentRouteMatchInput.Ledger, and is useful for accessing the field via an interface.
+func (v *PaymentRouteMatchInput) GetLedger() *LedgerMatchInput { return v.Ledger }
+
+// Status of a Payment Route.
+type PaymentRouteStatus string
+
+const (
+	PaymentRouteStatusActive     PaymentRouteStatus = "active"
+	PaymentRouteStatusFailed     PaymentRouteStatus = "failed"
+	PaymentRouteStatusProcessing PaymentRouteStatus = "processing"
+)
+
+var AllPaymentRouteStatus = []PaymentRouteStatus{
+	PaymentRouteStatusActive,
+	PaymentRouteStatusFailed,
+	PaymentRouteStatusProcessing,
+}
+
 // Status of a Payment.
 type PaymentStatus string
 
@@ -9569,14 +11223,20 @@ const (
 	PaymentStatusAccepted           PaymentStatus = "accepted"
 	PaymentStatusNeedsPaymentMethod PaymentStatus = "needs_payment_method"
 	PaymentStatusProcessing         PaymentStatus = "processing"
+	PaymentStatusReconciled         PaymentStatus = "reconciled"
+	PaymentStatusReturned           PaymentStatus = "returned"
 	PaymentStatusSettled            PaymentStatus = "settled"
+	PaymentStatusUnreconciled       PaymentStatus = "unreconciled"
 )
 
 var AllPaymentStatus = []PaymentStatus{
 	PaymentStatusAccepted,
 	PaymentStatusNeedsPaymentMethod,
 	PaymentStatusProcessing,
+	PaymentStatusReconciled,
+	PaymentStatusReturned,
 	PaymentStatusSettled,
+	PaymentStatusUnreconciled,
 }
 
 // Filters a result set by Payment status.
@@ -9627,7 +11287,7 @@ var AllPostLinesAs = []PostLinesAs{
 	PostLinesAsSkipZeroLines,
 }
 
-// The consistency configuration of a Ledger Account's balance queries. If not provided as an argument to a balance query, the default behavior is to read eventually consistent balances. See [Configure consistency](https://fragment.dev/guides/configure-consistency).
+// The consistency configuration of a Ledger Account's balance queries. If not provided as an argument to a balance query, the default behavior is to read eventually consistent balances. See [Configure consistency](https://fragment.dev/docs/configure-consistency).
 type ReadBalanceConsistencyMode string
 
 const (
@@ -9643,6 +11303,688 @@ var AllReadBalanceConsistencyMode = []ReadBalanceConsistencyMode{
 	ReadBalanceConsistencyModeEventual,
 	ReadBalanceConsistencyModeStrong,
 	ReadBalanceConsistencyModeUseAccount,
+}
+
+// ReconcilePaymentReconcilePaymentBadRequestError includes the requested fields of the GraphQL type BadRequestError.
+// The GraphQL type's documentation follows.
+//
+// Equivalent to an HTTP 400 - request either has missing or incorrect data
+type ReconcilePaymentReconcilePaymentBadRequestError struct {
+	Typename *string `json:"__typename"`
+	// The status code of error. For example, 'ledger_not_found'.
+	Code string `json:"code"`
+	// The error message
+	Message string `json:"message"`
+	// Whether or not the operation is retryable
+	Retryable bool `json:"retryable"`
+}
+
+// GetTypename returns ReconcilePaymentReconcilePaymentBadRequestError.Typename, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentBadRequestError) GetTypename() *string { return v.Typename }
+
+// GetCode returns ReconcilePaymentReconcilePaymentBadRequestError.Code, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentBadRequestError) GetCode() string { return v.Code }
+
+// GetMessage returns ReconcilePaymentReconcilePaymentBadRequestError.Message, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentBadRequestError) GetMessage() string { return v.Message }
+
+// GetRetryable returns ReconcilePaymentReconcilePaymentBadRequestError.Retryable, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentBadRequestError) GetRetryable() bool { return v.Retryable }
+
+// ReconcilePaymentReconcilePaymentInternalError includes the requested fields of the GraphQL type InternalError.
+// The GraphQL type's documentation follows.
+//
+// Equivalent to an HTTP 5XX - something went wrong with our API.
+type ReconcilePaymentReconcilePaymentInternalError struct {
+	Typename *string `json:"__typename"`
+	// The status code of error. For example, 'ledger_not_found'.
+	Code string `json:"code"`
+	// The error message
+	Message string `json:"message"`
+	// Whether or not the operation is retryable
+	Retryable bool `json:"retryable"`
+}
+
+// GetTypename returns ReconcilePaymentReconcilePaymentInternalError.Typename, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentInternalError) GetTypename() *string { return v.Typename }
+
+// GetCode returns ReconcilePaymentReconcilePaymentInternalError.Code, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentInternalError) GetCode() string { return v.Code }
+
+// GetMessage returns ReconcilePaymentReconcilePaymentInternalError.Message, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentInternalError) GetMessage() string { return v.Message }
+
+// GetRetryable returns ReconcilePaymentReconcilePaymentInternalError.Retryable, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentInternalError) GetRetryable() bool { return v.Retryable }
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResponse includes the requested fields of the GraphQL interface ReconcilePaymentResponse.
+//
+// ReconcilePaymentReconcilePaymentReconcilePaymentResponse is implemented by the following types:
+// ReconcilePaymentReconcilePaymentBadRequestError
+// ReconcilePaymentReconcilePaymentInternalError
+// ReconcilePaymentReconcilePaymentReconcilePaymentResult
+type ReconcilePaymentReconcilePaymentReconcilePaymentResponse interface {
+	implementsGraphQLInterfaceReconcilePaymentReconcilePaymentReconcilePaymentResponse()
+	// GetTypename returns the receiver's concrete GraphQL type-name (see interface doc for possible values).
+	GetTypename() *string
+}
+
+func (v *ReconcilePaymentReconcilePaymentBadRequestError) implementsGraphQLInterfaceReconcilePaymentReconcilePaymentReconcilePaymentResponse() {
+}
+func (v *ReconcilePaymentReconcilePaymentInternalError) implementsGraphQLInterfaceReconcilePaymentReconcilePaymentReconcilePaymentResponse() {
+}
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResult) implementsGraphQLInterfaceReconcilePaymentReconcilePaymentReconcilePaymentResponse() {
+}
+
+func __unmarshalReconcilePaymentReconcilePaymentReconcilePaymentResponse(b []byte, v *ReconcilePaymentReconcilePaymentReconcilePaymentResponse) error {
+	if string(b) == "null" {
+		return nil
+	}
+
+	var tn struct {
+		TypeName string `json:"__typename"`
+	}
+	err := json.Unmarshal(b, &tn)
+	if err != nil {
+		return err
+	}
+
+	switch tn.TypeName {
+	case "BadRequestError":
+		*v = new(ReconcilePaymentReconcilePaymentBadRequestError)
+		return json.Unmarshal(b, *v)
+	case "InternalError":
+		*v = new(ReconcilePaymentReconcilePaymentInternalError)
+		return json.Unmarshal(b, *v)
+	case "ReconcilePaymentResult":
+		*v = new(ReconcilePaymentReconcilePaymentReconcilePaymentResult)
+		return json.Unmarshal(b, *v)
+	case "":
+		return fmt.Errorf(
+			"response was missing ReconcilePaymentResponse.__typename")
+	default:
+		return fmt.Errorf(
+			`unexpected concrete type for ReconcilePaymentReconcilePaymentReconcilePaymentResponse: "%v"`, tn.TypeName)
+	}
+}
+
+func __marshalReconcilePaymentReconcilePaymentReconcilePaymentResponse(v *ReconcilePaymentReconcilePaymentReconcilePaymentResponse) ([]byte, error) {
+
+	var typename string
+	switch v := (*v).(type) {
+	case *ReconcilePaymentReconcilePaymentBadRequestError:
+		typename = "BadRequestError"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*ReconcilePaymentReconcilePaymentBadRequestError
+		}{typename, v}
+		return json.Marshal(result)
+	case *ReconcilePaymentReconcilePaymentInternalError:
+		typename = "InternalError"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*ReconcilePaymentReconcilePaymentInternalError
+		}{typename, v}
+		return json.Marshal(result)
+	case *ReconcilePaymentReconcilePaymentReconcilePaymentResult:
+		typename = "ReconcilePaymentResult"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*ReconcilePaymentReconcilePaymentReconcilePaymentResult
+		}{typename, v}
+		return json.Marshal(result)
+	case nil:
+		return []byte("null"), nil
+	default:
+		return nil, fmt.Errorf(
+			`unexpected concrete type for ReconcilePaymentReconcilePaymentReconcilePaymentResponse: "%T"`, v)
+	}
+}
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResult includes the requested fields of the GraphQL type ReconcilePaymentResult.
+// The GraphQL type's documentation follows.
+//
+// The reconciled Payment and the Ledger Entries of its reconciliation.
+type ReconcilePaymentReconcilePaymentReconcilePaymentResult struct {
+	Typename *string `json:"__typename"`
+	// Whether an earlier call already reconciled this Payment with the same Payment Type, version and parameters.
+	IsIkReplay bool `json:"isIkReplay"`
+	// The reconciled Payment.
+	Payment ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment `json:"payment"`
+	// The Payment Type's `reconciled` Ledger Entry.
+	NewLedgerEntry ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry `json:"newLedgerEntry"`
+	// The Payment Route's `unreconciled` Ledger Entry, which the reconciliation reversed.
+	ReversedLedgerEntry ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry `json:"reversedLedgerEntry"`
+	// The Ledger Entry posted to reverse the `unreconciled` Ledger Entry.
+	ReversingLedgerEntry ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry `json:"reversingLedgerEntry"`
+}
+
+// GetTypename returns ReconcilePaymentReconcilePaymentReconcilePaymentResult.Typename, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResult) GetTypename() *string {
+	return v.Typename
+}
+
+// GetIsIkReplay returns ReconcilePaymentReconcilePaymentReconcilePaymentResult.IsIkReplay, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResult) GetIsIkReplay() bool {
+	return v.IsIkReplay
+}
+
+// GetPayment returns ReconcilePaymentReconcilePaymentReconcilePaymentResult.Payment, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResult) GetPayment() ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment {
+	return v.Payment
+}
+
+// GetNewLedgerEntry returns ReconcilePaymentReconcilePaymentReconcilePaymentResult.NewLedgerEntry, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResult) GetNewLedgerEntry() ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry {
+	return v.NewLedgerEntry
+}
+
+// GetReversedLedgerEntry returns ReconcilePaymentReconcilePaymentReconcilePaymentResult.ReversedLedgerEntry, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResult) GetReversedLedgerEntry() ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry {
+	return v.ReversedLedgerEntry
+}
+
+// GetReversingLedgerEntry returns ReconcilePaymentReconcilePaymentReconcilePaymentResult.ReversingLedgerEntry, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResult) GetReversingLedgerEntry() ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry {
+	return v.ReversingLedgerEntry
+}
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry includes the requested fields of the GraphQL type LedgerEntry.
+type ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry struct {
+	// The idempotency key used to post this ledger entry
+	Ik string `json:"ik"`
+	// The ID of this LedgerEntry.
+	Id string `json:"id"`
+	// ISO-8601 timestamp this LedgerEntry was created in Fragment.
+	Created string `json:"created"`
+	// ISO-8601 timestamp this LedgerEntry posted to its Ledger.
+	Posted string `json:"posted"`
+	// The type of the Ledger Entry.
+	Type *string `json:"type"`
+	// Description posted for this Ledger Entry.
+	Description *string `json:"description"`
+	// Indicates whether this Ledger Entry is hidden when listing Ledger Entries.
+	// Reversed and Reversal Ledger Entries are hidden by default because taken together they have no impact on a Ledger's balances.
+	Hidden bool `json:"hidden"`
+	// Lines posted in this Ledger Entry.
+	Lines ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnection `json:"lines"`
+}
+
+// GetIk returns ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry.Ik, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry) GetIk() string {
+	return v.Ik
+}
+
+// GetId returns ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry.Id, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry) GetId() string {
+	return v.Id
+}
+
+// GetCreated returns ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry.Created, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry) GetCreated() string {
+	return v.Created
+}
+
+// GetPosted returns ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry.Posted, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry) GetPosted() string {
+	return v.Posted
+}
+
+// GetType returns ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry.Type, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry) GetType() *string {
+	return v.Type
+}
+
+// GetDescription returns ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry.Description, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry) GetDescription() *string {
+	return v.Description
+}
+
+// GetHidden returns ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry.Hidden, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry) GetHidden() bool {
+	return v.Hidden
+}
+
+// GetLines returns ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry.Lines, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntry) GetLines() ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnection {
+	return v.Lines
+}
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnection includes the requested fields of the GraphQL type LedgerLinesConnection.
+// The GraphQL type's documentation follows.
+//
+// A paginated list of Ledger Lines
+type ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnection struct {
+	// The current page of results
+	Nodes []ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine `json:"nodes"`
+}
+
+// GetNodes returns ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnection.Nodes, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnection) GetNodes() []ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine {
+	return v.Nodes
+}
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine includes the requested fields of the GraphQL type LedgerLine.
+type ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine struct {
+	Id string `json:"id"`
+	// How much this line's LedgerAccount's balance changed in integer cents  (i.e. in USD 100 is 1 dollar, 100 cents)
+	Amount string `json:"amount"`
+	// LedgerAccount that contains this line
+	Account ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount `json:"account"`
+}
+
+// GetId returns ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine.Id, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine) GetId() string {
+	return v.Id
+}
+
+// GetAmount returns ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine.Amount, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine) GetAmount() string {
+	return v.Amount
+}
+
+// GetAccount returns ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine.Account, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine) GetAccount() ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount {
+	return v.Account
+}
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount includes the requested fields of the GraphQL type LedgerAccount.
+// The GraphQL type's documentation follows.
+//
+// A ledger account is a container for money
+type ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount struct {
+	// The unique Path of the ledger account. This is a slash-delimited string containing the location of an account in its chart of accounts.
+	// For accounts created with a schema, this will be composed of account keys. Else, for accounts created with the createLedgerAccounts API,
+	// this will be composed of the IKs of an account and its ancestors.
+	Path string `json:"path"`
+}
+
+// GetPath returns ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount.Path, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultNewLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount) GetPath() string {
+	return v.Path
+}
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment includes the requested fields of the GraphQL type Payment.
+// The GraphQL type's documentation follows.
+//
+// A Payment posted to a Ledger.
+type ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment struct {
+	// The ID of this Payment.
+	Id string `json:"id"`
+	// The [Idempotency Key](https://fragment.dev/api-reference/api-overview#idempotency) the Payment was created with. FRAGMENT generates an opaque one for a received Payment.
+	Ik string `json:"ik"`
+	// The status of this Payment.
+	Status PaymentStatus `json:"status"`
+	// The Payment Type in the Schema this Payment was created from. `NOT_PRESENT` on a Payment that has no Payment Type.
+	Type string `json:"type"`
+	// The version of the Payment Type. `0` on a Payment that has no Payment Type.
+	TypeVersion int `json:"typeVersion"`
+	// The amount of this Payment, in whole cents.
+	Amount string `json:"amount"`
+	// The currency this Payment is denominated in.
+	Currency ReconcilePaymentReconcilePaymentReconcilePaymentResultPaymentCurrency `json:"currency"`
+	// The payment network this Payment moves money over.
+	Rail PaymentRail `json:"rail"`
+}
+
+// GetId returns ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment.Id, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment) GetId() string { return v.Id }
+
+// GetIk returns ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment.Ik, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment) GetIk() string { return v.Ik }
+
+// GetStatus returns ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment.Status, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment) GetStatus() PaymentStatus {
+	return v.Status
+}
+
+// GetType returns ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment.Type, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment) GetType() string {
+	return v.Type
+}
+
+// GetTypeVersion returns ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment.TypeVersion, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment) GetTypeVersion() int {
+	return v.TypeVersion
+}
+
+// GetAmount returns ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment.Amount, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment) GetAmount() string {
+	return v.Amount
+}
+
+// GetCurrency returns ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment.Currency, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment) GetCurrency() ReconcilePaymentReconcilePaymentReconcilePaymentResultPaymentCurrency {
+	return v.Currency
+}
+
+// GetRail returns ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment.Rail, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultPayment) GetRail() PaymentRail {
+	return v.Rail
+}
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResultPaymentCurrency includes the requested fields of the GraphQL type PaymentCurrency.
+// The GraphQL type's documentation follows.
+//
+// The currency a Payment is denominated in.
+type ReconcilePaymentReconcilePaymentReconcilePaymentResultPaymentCurrency struct {
+	// The currency code.
+	Code PaymentCurrencyCode `json:"code"`
+}
+
+// GetCode returns ReconcilePaymentReconcilePaymentReconcilePaymentResultPaymentCurrency.Code, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultPaymentCurrency) GetCode() PaymentCurrencyCode {
+	return v.Code
+}
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry includes the requested fields of the GraphQL type LedgerEntry.
+type ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry struct {
+	// The idempotency key used to post this ledger entry
+	Ik string `json:"ik"`
+	// The ID of this LedgerEntry.
+	Id string `json:"id"`
+	// ISO-8601 timestamp this LedgerEntry was created in Fragment.
+	Created string `json:"created"`
+	// ISO-8601 timestamp this LedgerEntry posted to its Ledger.
+	Posted string `json:"posted"`
+	// The type of the Ledger Entry.
+	Type *string `json:"type"`
+	// Description posted for this Ledger Entry.
+	Description *string `json:"description"`
+	// Indicates whether this Ledger Entry is hidden when listing Ledger Entries.
+	// Reversed and Reversal Ledger Entries are hidden by default because taken together they have no impact on a Ledger's balances.
+	Hidden bool `json:"hidden"`
+	// Lines posted in this Ledger Entry.
+	Lines ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnection `json:"lines"`
+}
+
+// GetIk returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry.Ik, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry) GetIk() string {
+	return v.Ik
+}
+
+// GetId returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry.Id, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry) GetId() string {
+	return v.Id
+}
+
+// GetCreated returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry.Created, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry) GetCreated() string {
+	return v.Created
+}
+
+// GetPosted returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry.Posted, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry) GetPosted() string {
+	return v.Posted
+}
+
+// GetType returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry.Type, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry) GetType() *string {
+	return v.Type
+}
+
+// GetDescription returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry.Description, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry) GetDescription() *string {
+	return v.Description
+}
+
+// GetHidden returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry.Hidden, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry) GetHidden() bool {
+	return v.Hidden
+}
+
+// GetLines returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry.Lines, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntry) GetLines() ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnection {
+	return v.Lines
+}
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnection includes the requested fields of the GraphQL type LedgerLinesConnection.
+// The GraphQL type's documentation follows.
+//
+// A paginated list of Ledger Lines
+type ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnection struct {
+	// The current page of results
+	Nodes []ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine `json:"nodes"`
+}
+
+// GetNodes returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnection.Nodes, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnection) GetNodes() []ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine {
+	return v.Nodes
+}
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine includes the requested fields of the GraphQL type LedgerLine.
+type ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine struct {
+	Id string `json:"id"`
+	// How much this line's LedgerAccount's balance changed in integer cents  (i.e. in USD 100 is 1 dollar, 100 cents)
+	Amount string `json:"amount"`
+	// LedgerAccount that contains this line
+	Account ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount `json:"account"`
+}
+
+// GetId returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine.Id, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine) GetId() string {
+	return v.Id
+}
+
+// GetAmount returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine.Amount, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine) GetAmount() string {
+	return v.Amount
+}
+
+// GetAccount returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine.Account, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine) GetAccount() ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount {
+	return v.Account
+}
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount includes the requested fields of the GraphQL type LedgerAccount.
+// The GraphQL type's documentation follows.
+//
+// A ledger account is a container for money
+type ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount struct {
+	// The unique Path of the ledger account. This is a slash-delimited string containing the location of an account in its chart of accounts.
+	// For accounts created with a schema, this will be composed of account keys. Else, for accounts created with the createLedgerAccounts API,
+	// this will be composed of the IKs of an account and its ancestors.
+	Path string `json:"path"`
+}
+
+// GetPath returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount.Path, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversedLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount) GetPath() string {
+	return v.Path
+}
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry includes the requested fields of the GraphQL type LedgerEntry.
+type ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry struct {
+	// The idempotency key used to post this ledger entry
+	Ik string `json:"ik"`
+	// The ID of this LedgerEntry.
+	Id string `json:"id"`
+	// ISO-8601 timestamp this LedgerEntry was created in Fragment.
+	Created string `json:"created"`
+	// ISO-8601 timestamp this LedgerEntry posted to its Ledger.
+	Posted string `json:"posted"`
+	// The type of the Ledger Entry.
+	Type *string `json:"type"`
+	// Description posted for this Ledger Entry.
+	Description *string `json:"description"`
+	// Indicates whether this Ledger Entry is hidden when listing Ledger Entries.
+	// Reversed and Reversal Ledger Entries are hidden by default because taken together they have no impact on a Ledger's balances.
+	Hidden bool `json:"hidden"`
+	// Lines posted in this Ledger Entry.
+	Lines ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnection `json:"lines"`
+}
+
+// GetIk returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry.Ik, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry) GetIk() string {
+	return v.Ik
+}
+
+// GetId returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry.Id, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry) GetId() string {
+	return v.Id
+}
+
+// GetCreated returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry.Created, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry) GetCreated() string {
+	return v.Created
+}
+
+// GetPosted returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry.Posted, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry) GetPosted() string {
+	return v.Posted
+}
+
+// GetType returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry.Type, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry) GetType() *string {
+	return v.Type
+}
+
+// GetDescription returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry.Description, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry) GetDescription() *string {
+	return v.Description
+}
+
+// GetHidden returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry.Hidden, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry) GetHidden() bool {
+	return v.Hidden
+}
+
+// GetLines returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry.Lines, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntry) GetLines() ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnection {
+	return v.Lines
+}
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnection includes the requested fields of the GraphQL type LedgerLinesConnection.
+// The GraphQL type's documentation follows.
+//
+// A paginated list of Ledger Lines
+type ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnection struct {
+	// The current page of results
+	Nodes []ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine `json:"nodes"`
+}
+
+// GetNodes returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnection.Nodes, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnection) GetNodes() []ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine {
+	return v.Nodes
+}
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine includes the requested fields of the GraphQL type LedgerLine.
+type ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine struct {
+	Id string `json:"id"`
+	// How much this line's LedgerAccount's balance changed in integer cents  (i.e. in USD 100 is 1 dollar, 100 cents)
+	Amount string `json:"amount"`
+	// LedgerAccount that contains this line
+	Account ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount `json:"account"`
+}
+
+// GetId returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine.Id, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine) GetId() string {
+	return v.Id
+}
+
+// GetAmount returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine.Amount, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine) GetAmount() string {
+	return v.Amount
+}
+
+// GetAccount returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine.Account, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLine) GetAccount() ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount {
+	return v.Account
+}
+
+// ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount includes the requested fields of the GraphQL type LedgerAccount.
+// The GraphQL type's documentation follows.
+//
+// A ledger account is a container for money
+type ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount struct {
+	// The unique Path of the ledger account. This is a slash-delimited string containing the location of an account in its chart of accounts.
+	// For accounts created with a schema, this will be composed of account keys. Else, for accounts created with the createLedgerAccounts API,
+	// this will be composed of the IKs of an account and its ancestors.
+	Path string `json:"path"`
+}
+
+// GetPath returns ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount.Path, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentReconcilePaymentReconcilePaymentResultReversingLedgerEntryLinesLedgerLinesConnectionNodesLedgerLineAccountLedgerAccount) GetPath() string {
+	return v.Path
+}
+
+// ReconcilePaymentResponse is returned by ReconcilePayment on success.
+type ReconcilePaymentResponse struct {
+	// Reconcile an `unreconciled` received Payment to a received Payment Type.
+	//
+	// It reverses the Payment Route's `unreconciled` Ledger Entry and posts the Payment Type's `reconciled` Ledger Entry under the same `ik`, atomically with the Payment becoming `reconciled`.
+	// A reconciled Payment is final. Calling again with the same Payment Type, version and parameters returns the same result; anything else is an error.
+	ReconcilePayment ReconcilePaymentReconcilePaymentReconcilePaymentResponse `json:"-"`
+}
+
+// GetReconcilePayment returns ReconcilePaymentResponse.ReconcilePayment, and is useful for accessing the field via an interface.
+func (v *ReconcilePaymentResponse) GetReconcilePayment() ReconcilePaymentReconcilePaymentReconcilePaymentResponse {
+	return v.ReconcilePayment
+}
+
+func (v *ReconcilePaymentResponse) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*ReconcilePaymentResponse
+		ReconcilePayment json.RawMessage `json:"reconcilePayment"`
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.ReconcilePaymentResponse = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	{
+		dst := &v.ReconcilePayment
+		src := firstPass.ReconcilePayment
+		if len(src) != 0 && string(src) != "null" {
+			err = __unmarshalReconcilePaymentReconcilePaymentReconcilePaymentResponse(
+				src, dst)
+			if err != nil {
+				return fmt.Errorf(
+					"unable to unmarshal ReconcilePaymentResponse.ReconcilePayment: %w", err)
+			}
+		}
+	}
+	return nil
+}
+
+type __premarshalReconcilePaymentResponse struct {
+	ReconcilePayment json.RawMessage `json:"reconcilePayment"`
+}
+
+func (v *ReconcilePaymentResponse) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *ReconcilePaymentResponse) __premarshalJSON() (*__premarshalReconcilePaymentResponse, error) {
+	var retval __premarshalReconcilePaymentResponse
+
+	{
+
+		dst := &retval.ReconcilePayment
+		src := v.ReconcilePayment
+		var err error
+		*dst, err = __marshalReconcilePaymentReconcilePaymentReconcilePaymentResponse(
+			&src)
+		if err != nil {
+			return nil, fmt.Errorf(
+				"unable to marshal ReconcilePaymentResponse.ReconcilePayment: %w", err)
+		}
+	}
+	return &retval, nil
 }
 
 // ReconcileTxReconcileTxBadRequestError includes the requested fields of the GraphQL type BadRequestError.
@@ -9889,7 +12231,7 @@ func (v *ReconcileTxReconcileTxReconcileTxResultLinesLedgerLineAccountLedgerAcco
 
 // ReconcileTxResponse is returned by ReconcileTx on success.
 type ReconcileTxResponse struct {
-	// This mutation is used to [reconcile](https://fragment.dev/guides/reconcile-payments#reconcile-a-tx) transactions from an external system into a Ledger Entry. This mutation does not require an idempotency key since a transaction can only be reconciled once per Linked Ledger Account.  If you are reconciling a transfer between two Link Accounts which are both linked to the same Ledger, use a transit account in between to split the transfer into two `reconcileTx` calls.
+	// This mutation is used to [reconcile](https://fragment.dev/docs/reconcile-payments#reconcile-a-tx) transactions from an external system into a Ledger Entry. This mutation does not require an idempotency key since a transaction can only be reconciled once per Linked Ledger Account.  If you are reconciling a transfer between two Link Accounts which are both linked to the same Ledger, use a transit account in between to split the transfer into two `reconcileTx` calls.
 	ReconcileTx ReconcileTxReconcileTxReconcileTxResponse `json:"-"`
 }
 
@@ -10211,7 +12553,7 @@ func (v *ReconcileTxRuntimeReconcileTxReconcileTxResultLinesLedgerLineAccountLed
 
 // ReconcileTxRuntimeResponse is returned by ReconcileTxRuntime on success.
 type ReconcileTxRuntimeResponse struct {
-	// This mutation is used to [reconcile](https://fragment.dev/guides/reconcile-payments#reconcile-a-tx) transactions from an external system into a Ledger Entry. This mutation does not require an idempotency key since a transaction can only be reconciled once per Linked Ledger Account.  If you are reconciling a transfer between two Link Accounts which are both linked to the same Ledger, use a transit account in between to split the transfer into two `reconcileTx` calls.
+	// This mutation is used to [reconcile](https://fragment.dev/docs/reconcile-payments#reconcile-a-tx) transactions from an external system into a Ledger Entry. This mutation does not require an idempotency key since a transaction can only be reconciled once per Linked Ledger Account.  If you are reconciling a transfer between two Link Accounts which are both linked to the same Ledger, use a transit account in between to split the transfer into two `reconcileTx` calls.
 	ReconcileTx ReconcileTxRuntimeReconcileTxReconcileTxResponse `json:"-"`
 }
 
@@ -10459,7 +12801,7 @@ func (v *RefundPaymentRefundPaymentRefundPaymentResult) GetPayment() RefundPayme
 type RefundPaymentRefundPaymentRefundPaymentResultPayment struct {
 	// The ID of this Payment.
 	Id string `json:"id"`
-	// The [Idempotency Key](https://fragment.dev/api-reference/api-overview#idempotency) the Payment was created with.
+	// The [Idempotency Key](https://fragment.dev/api-reference/api-overview#idempotency) the Payment was created with. FRAGMENT generates an opaque one for a received Payment.
 	Ik string `json:"ik"`
 	// The status of this Payment.
 	Status PaymentStatus `json:"status"`
@@ -10469,6 +12811,8 @@ type RefundPaymentRefundPaymentRefundPaymentResultPayment struct {
 	Mode PaymentMode `json:"mode"`
 	// The currency this Payment is denominated in.
 	Currency RefundPaymentRefundPaymentRefundPaymentResultPaymentCurrency `json:"currency"`
+	// The payment network this Payment moves money over.
+	Rail PaymentRail `json:"rail"`
 	// The amount refunded from this Payment, in whole cents.
 	RefundedAmount string `json:"refundedAmount"`
 	// The Payment's refunds, newest first.
@@ -10496,6 +12840,9 @@ func (v *RefundPaymentRefundPaymentRefundPaymentResultPayment) GetMode() Payment
 func (v *RefundPaymentRefundPaymentRefundPaymentResultPayment) GetCurrency() RefundPaymentRefundPaymentRefundPaymentResultPaymentCurrency {
 	return v.Currency
 }
+
+// GetRail returns RefundPaymentRefundPaymentRefundPaymentResultPayment.Rail, and is useful for accessing the field via an interface.
+func (v *RefundPaymentRefundPaymentRefundPaymentResultPayment) GetRail() PaymentRail { return v.Rail }
 
 // GetRefundedAmount returns RefundPaymentRefundPaymentRefundPaymentResultPayment.RefundedAmount, and is useful for accessing the field via an interface.
 func (v *RefundPaymentRefundPaymentRefundPaymentResultPayment) GetRefundedAmount() string {
@@ -10896,10 +13243,14 @@ func __marshalRetryPaymentRetryPaymentRetryPaymentResponse(v *RetryPaymentRetryP
 	case *RetryPaymentRetryPaymentRetryPaymentResult:
 		typename = "RetryPaymentResult"
 
+		premarshaled, err := v.__premarshalJSON()
+		if err != nil {
+			return nil, err
+		}
 		result := struct {
 			TypeName string `json:"__typename"`
-			*RetryPaymentRetryPaymentRetryPaymentResult
-		}{typename, v}
+			*__premarshalRetryPaymentRetryPaymentRetryPaymentResult
+		}{typename, premarshaled}
 		return json.Marshal(result)
 	case nil:
 		return []byte("null"), nil
@@ -10918,7 +13269,7 @@ type RetryPaymentRetryPaymentRetryPaymentResult struct {
 	// Whether an earlier call with the same `attemptIk` started this attempt.
 	IsIkReplay bool `json:"isIkReplay"`
 	// The attempt this `attemptIk` started. Its outcome events name it.
-	Attempt RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedPaymentMethodPaymentAttempt `json:"attempt"`
+	Attempt RetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt `json:"-"`
 	// The retried Payment.
 	Payment RetryPaymentRetryPaymentRetryPaymentResultPayment `json:"payment"`
 }
@@ -10930,7 +13281,7 @@ func (v *RetryPaymentRetryPaymentRetryPaymentResult) GetTypename() *string { ret
 func (v *RetryPaymentRetryPaymentRetryPaymentResult) GetIsIkReplay() bool { return v.IsIkReplay }
 
 // GetAttempt returns RetryPaymentRetryPaymentRetryPaymentResult.Attempt, and is useful for accessing the field via an interface.
-func (v *RetryPaymentRetryPaymentRetryPaymentResult) GetAttempt() RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedPaymentMethodPaymentAttempt {
+func (v *RetryPaymentRetryPaymentRetryPaymentResult) GetAttempt() RetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt {
 	return v.Attempt
 }
 
@@ -10939,24 +13290,256 @@ func (v *RetryPaymentRetryPaymentRetryPaymentResult) GetPayment() RetryPaymentRe
 	return v.Payment
 }
 
-// RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedPaymentMethodPaymentAttempt includes the requested fields of the GraphQL type SavedPaymentMethodPaymentAttempt.
+func (v *RetryPaymentRetryPaymentRetryPaymentResult) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RetryPaymentRetryPaymentRetryPaymentResult
+		Attempt json.RawMessage `json:"attempt"`
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RetryPaymentRetryPaymentRetryPaymentResult = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	{
+		dst := &v.Attempt
+		src := firstPass.Attempt
+		if len(src) != 0 && string(src) != "null" {
+			err = __unmarshalRetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt(
+				src, dst)
+			if err != nil {
+				return fmt.Errorf(
+					"unable to unmarshal RetryPaymentRetryPaymentRetryPaymentResult.Attempt: %w", err)
+			}
+		}
+	}
+	return nil
+}
+
+type __premarshalRetryPaymentRetryPaymentRetryPaymentResult struct {
+	Typename *string `json:"__typename"`
+
+	IsIkReplay bool `json:"isIkReplay"`
+
+	Attempt json.RawMessage `json:"attempt"`
+
+	Payment RetryPaymentRetryPaymentRetryPaymentResultPayment `json:"payment"`
+}
+
+func (v *RetryPaymentRetryPaymentRetryPaymentResult) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *RetryPaymentRetryPaymentRetryPaymentResult) __premarshalJSON() (*__premarshalRetryPaymentRetryPaymentRetryPaymentResult, error) {
+	var retval __premarshalRetryPaymentRetryPaymentRetryPaymentResult
+
+	retval.Typename = v.Typename
+	retval.IsIkReplay = v.IsIkReplay
+	{
+
+		dst := &retval.Attempt
+		src := v.Attempt
+		var err error
+		*dst, err = __marshalRetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt(
+			&src)
+		if err != nil {
+			return nil, fmt.Errorf(
+				"unable to marshal RetryPaymentRetryPaymentRetryPaymentResult.Attempt: %w", err)
+		}
+	}
+	retval.Payment = v.Payment
+	return &retval, nil
+}
+
+// RetryPaymentRetryPaymentRetryPaymentResultAttemptAchPayoutAttempt includes the requested fields of the GraphQL type AchPayoutAttempt.
 // The GraphQL type's documentation follows.
 //
-// An attempt that charged a saved Payment Method.
-type RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedPaymentMethodPaymentAttempt struct {
+// An attempt to pay out to a saved bank account by ACH.
+type RetryPaymentRetryPaymentRetryPaymentResultAttemptAchPayoutAttempt struct {
+	Typename *string `json:"__typename"`
 	// The ID of this Payment attempt.
 	Id string `json:"id"`
 	// The status of this Payment attempt.
 	Status PaymentAttemptStatus `json:"status"`
 }
 
-// GetId returns RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedPaymentMethodPaymentAttempt.Id, and is useful for accessing the field via an interface.
-func (v *RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedPaymentMethodPaymentAttempt) GetId() string {
+// GetTypename returns RetryPaymentRetryPaymentRetryPaymentResultAttemptAchPayoutAttempt.Typename, and is useful for accessing the field via an interface.
+func (v *RetryPaymentRetryPaymentRetryPaymentResultAttemptAchPayoutAttempt) GetTypename() *string {
+	return v.Typename
+}
+
+// GetId returns RetryPaymentRetryPaymentRetryPaymentResultAttemptAchPayoutAttempt.Id, and is useful for accessing the field via an interface.
+func (v *RetryPaymentRetryPaymentRetryPaymentResultAttemptAchPayoutAttempt) GetId() string {
 	return v.Id
 }
 
-// GetStatus returns RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedPaymentMethodPaymentAttempt.Status, and is useful for accessing the field via an interface.
-func (v *RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedPaymentMethodPaymentAttempt) GetStatus() PaymentAttemptStatus {
+// GetStatus returns RetryPaymentRetryPaymentRetryPaymentResultAttemptAchPayoutAttempt.Status, and is useful for accessing the field via an interface.
+func (v *RetryPaymentRetryPaymentRetryPaymentResultAttemptAchPayoutAttempt) GetStatus() PaymentAttemptStatus {
+	return v.Status
+}
+
+// RetryPaymentRetryPaymentRetryPaymentResultAttemptCheckoutPaymentAttempt includes the requested fields of the GraphQL type CheckoutPaymentAttempt.
+// The GraphQL type's documentation follows.
+//
+// An attempt the payer made through checkout.
+type RetryPaymentRetryPaymentRetryPaymentResultAttemptCheckoutPaymentAttempt struct {
+	Typename *string `json:"__typename"`
+	// The ID of this Payment attempt.
+	Id string `json:"id"`
+	// The status of this Payment attempt.
+	Status PaymentAttemptStatus `json:"status"`
+}
+
+// GetTypename returns RetryPaymentRetryPaymentRetryPaymentResultAttemptCheckoutPaymentAttempt.Typename, and is useful for accessing the field via an interface.
+func (v *RetryPaymentRetryPaymentRetryPaymentResultAttemptCheckoutPaymentAttempt) GetTypename() *string {
+	return v.Typename
+}
+
+// GetId returns RetryPaymentRetryPaymentRetryPaymentResultAttemptCheckoutPaymentAttempt.Id, and is useful for accessing the field via an interface.
+func (v *RetryPaymentRetryPaymentRetryPaymentResultAttemptCheckoutPaymentAttempt) GetId() string {
+	return v.Id
+}
+
+// GetStatus returns RetryPaymentRetryPaymentRetryPaymentResultAttemptCheckoutPaymentAttempt.Status, and is useful for accessing the field via an interface.
+func (v *RetryPaymentRetryPaymentRetryPaymentResultAttemptCheckoutPaymentAttempt) GetStatus() PaymentAttemptStatus {
+	return v.Status
+}
+
+// RetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt includes the requested fields of the GraphQL interface PaymentAttempt.
+//
+// RetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt is implemented by the following types:
+// RetryPaymentRetryPaymentRetryPaymentResultAttemptAchPayoutAttempt
+// RetryPaymentRetryPaymentRetryPaymentResultAttemptCheckoutPaymentAttempt
+// RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedCardPaymentAttempt
+// The GraphQL type's documentation follows.
+//
+// One try at a Payment.
+type RetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt interface {
+	implementsGraphQLInterfaceRetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt()
+	// GetTypename returns the receiver's concrete GraphQL type-name (see interface doc for possible values).
+	GetTypename() *string
+	// GetId returns the interface-field "id" from its implementation.
+	// The GraphQL interface field's documentation follows.
+	//
+	// The ID of this Payment attempt.
+	GetId() string
+	// GetStatus returns the interface-field "status" from its implementation.
+	// The GraphQL interface field's documentation follows.
+	//
+	// The status of this Payment attempt.
+	GetStatus() PaymentAttemptStatus
+}
+
+func (v *RetryPaymentRetryPaymentRetryPaymentResultAttemptAchPayoutAttempt) implementsGraphQLInterfaceRetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt() {
+}
+func (v *RetryPaymentRetryPaymentRetryPaymentResultAttemptCheckoutPaymentAttempt) implementsGraphQLInterfaceRetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt() {
+}
+func (v *RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedCardPaymentAttempt) implementsGraphQLInterfaceRetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt() {
+}
+
+func __unmarshalRetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt(b []byte, v *RetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt) error {
+	if string(b) == "null" {
+		return nil
+	}
+
+	var tn struct {
+		TypeName string `json:"__typename"`
+	}
+	err := json.Unmarshal(b, &tn)
+	if err != nil {
+		return err
+	}
+
+	switch tn.TypeName {
+	case "AchPayoutAttempt":
+		*v = new(RetryPaymentRetryPaymentRetryPaymentResultAttemptAchPayoutAttempt)
+		return json.Unmarshal(b, *v)
+	case "CheckoutPaymentAttempt":
+		*v = new(RetryPaymentRetryPaymentRetryPaymentResultAttemptCheckoutPaymentAttempt)
+		return json.Unmarshal(b, *v)
+	case "SavedCardPaymentAttempt":
+		*v = new(RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedCardPaymentAttempt)
+		return json.Unmarshal(b, *v)
+	case "":
+		return fmt.Errorf(
+			"response was missing PaymentAttempt.__typename")
+	default:
+		return fmt.Errorf(
+			`unexpected concrete type for RetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt: "%v"`, tn.TypeName)
+	}
+}
+
+func __marshalRetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt(v *RetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt) ([]byte, error) {
+
+	var typename string
+	switch v := (*v).(type) {
+	case *RetryPaymentRetryPaymentRetryPaymentResultAttemptAchPayoutAttempt:
+		typename = "AchPayoutAttempt"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*RetryPaymentRetryPaymentRetryPaymentResultAttemptAchPayoutAttempt
+		}{typename, v}
+		return json.Marshal(result)
+	case *RetryPaymentRetryPaymentRetryPaymentResultAttemptCheckoutPaymentAttempt:
+		typename = "CheckoutPaymentAttempt"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*RetryPaymentRetryPaymentRetryPaymentResultAttemptCheckoutPaymentAttempt
+		}{typename, v}
+		return json.Marshal(result)
+	case *RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedCardPaymentAttempt:
+		typename = "SavedCardPaymentAttempt"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedCardPaymentAttempt
+		}{typename, v}
+		return json.Marshal(result)
+	case nil:
+		return []byte("null"), nil
+	default:
+		return nil, fmt.Errorf(
+			`unexpected concrete type for RetryPaymentRetryPaymentRetryPaymentResultAttemptPaymentAttempt: "%T"`, v)
+	}
+}
+
+// RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedCardPaymentAttempt includes the requested fields of the GraphQL type SavedCardPaymentAttempt.
+// The GraphQL type's documentation follows.
+//
+// An attempt that charged a saved card.
+type RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedCardPaymentAttempt struct {
+	Typename *string `json:"__typename"`
+	// The ID of this Payment attempt.
+	Id string `json:"id"`
+	// The status of this Payment attempt.
+	Status PaymentAttemptStatus `json:"status"`
+}
+
+// GetTypename returns RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedCardPaymentAttempt.Typename, and is useful for accessing the field via an interface.
+func (v *RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedCardPaymentAttempt) GetTypename() *string {
+	return v.Typename
+}
+
+// GetId returns RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedCardPaymentAttempt.Id, and is useful for accessing the field via an interface.
+func (v *RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedCardPaymentAttempt) GetId() string {
+	return v.Id
+}
+
+// GetStatus returns RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedCardPaymentAttempt.Status, and is useful for accessing the field via an interface.
+func (v *RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedCardPaymentAttempt) GetStatus() PaymentAttemptStatus {
 	return v.Status
 }
 
@@ -10967,7 +13550,7 @@ func (v *RetryPaymentRetryPaymentRetryPaymentResultAttemptSavedPaymentMethodPaym
 type RetryPaymentRetryPaymentRetryPaymentResultPayment struct {
 	// The ID of this Payment.
 	Id string `json:"id"`
-	// The [Idempotency Key](https://fragment.dev/api-reference/api-overview#idempotency) the Payment was created with.
+	// The [Idempotency Key](https://fragment.dev/api-reference/api-overview#idempotency) the Payment was created with. FRAGMENT generates an opaque one for a received Payment.
 	Ik string `json:"ik"`
 	// The status of this Payment.
 	Status PaymentStatus `json:"status"`
@@ -10977,6 +13560,8 @@ type RetryPaymentRetryPaymentRetryPaymentResultPayment struct {
 	Mode PaymentMode `json:"mode"`
 	// The currency this Payment is denominated in.
 	Currency RetryPaymentRetryPaymentRetryPaymentResultPaymentCurrency `json:"currency"`
+	// The payment network this Payment moves money over.
+	Rail PaymentRail `json:"rail"`
 	// The amount refunded from this Payment, in whole cents.
 	RefundedAmount string `json:"refundedAmount"`
 	// The Payment's refunds, newest first.
@@ -11004,6 +13589,9 @@ func (v *RetryPaymentRetryPaymentRetryPaymentResultPayment) GetMode() PaymentMod
 func (v *RetryPaymentRetryPaymentRetryPaymentResultPayment) GetCurrency() RetryPaymentRetryPaymentRetryPaymentResultPaymentCurrency {
 	return v.Currency
 }
+
+// GetRail returns RetryPaymentRetryPaymentRetryPaymentResultPayment.Rail, and is useful for accessing the field via an interface.
+func (v *RetryPaymentRetryPaymentRetryPaymentResultPayment) GetRail() PaymentRail { return v.Rail }
 
 // GetRefundedAmount returns RetryPaymentRetryPaymentRetryPaymentResultPayment.RefundedAmount, and is useful for accessing the field via an interface.
 func (v *RetryPaymentRetryPaymentRetryPaymentResultPayment) GetRefundedAmount() string {
@@ -11581,19 +14169,29 @@ func (v *SceneEntryInput) GetType() string { return v.Type }
 func (v *SceneEntryInput) GetTypeVersion() *int { return v.TypeVersion }
 
 type SceneEventInput struct {
+	// A free-text explanation of this scenario step.
+	Description *string `json:"description"`
 	// The simulated Ledger Entry. Required when eventType is `entry`.
 	Entry *SceneEntryInput `json:"entry"`
 	// The type of the Scene Event.
 	EventType SceneEventType `json:"eventType"`
+	// EXPERIMENTAL: Funds-flow steps for this scenario step, in integer minor units or parameter references.
+	FlowTransition *SceneFlowTransitionInput `json:"flowTransition"`
 	// The simulated Payment lifecycle transition. Required when eventType is `payment`.
 	Payment *ScenePaymentEventInput `json:"payment"`
 }
+
+// GetDescription returns SceneEventInput.Description, and is useful for accessing the field via an interface.
+func (v *SceneEventInput) GetDescription() *string { return v.Description }
 
 // GetEntry returns SceneEventInput.Entry, and is useful for accessing the field via an interface.
 func (v *SceneEventInput) GetEntry() *SceneEntryInput { return v.Entry }
 
 // GetEventType returns SceneEventInput.EventType, and is useful for accessing the field via an interface.
 func (v *SceneEventInput) GetEventType() SceneEventType { return v.EventType }
+
+// GetFlowTransition returns SceneEventInput.FlowTransition, and is useful for accessing the field via an interface.
+func (v *SceneEventInput) GetFlowTransition() *SceneFlowTransitionInput { return v.FlowTransition }
 
 // GetPayment returns SceneEventInput.Payment, and is useful for accessing the field via an interface.
 func (v *SceneEventInput) GetPayment() *ScenePaymentEventInput { return v.Payment }
@@ -11612,6 +14210,82 @@ var AllSceneEventType = []SceneEventType{
 	SceneEventTypeEntry,
 	SceneEventTypePayment,
 }
+
+// EXPERIMENTAL: The currency of a flow step.
+type SceneFlowCurrencyInput struct {
+	Code             CurrencyCode `json:"code"`
+	CustomCurrencyId *string      `json:"customCurrencyId"`
+}
+
+// GetCode returns SceneFlowCurrencyInput.Code, and is useful for accessing the field via an interface.
+func (v *SceneFlowCurrencyInput) GetCode() CurrencyCode { return v.Code }
+
+// GetCustomCurrencyId returns SceneFlowCurrencyInput.CustomCurrencyId, and is useful for accessing the field via an interface.
+func (v *SceneFlowCurrencyInput) GetCustomCurrencyId() *string { return v.CustomCurrencyId }
+
+// EXPERIMENTAL: An entity, or one named account inside an entity.
+type SceneFlowEndpointInput struct {
+	// A named flow account. Required at both ends of a transfer within one entity; optional for transfers between entities.
+	Account *string `json:"account"`
+	// The entity key.
+	Entity string `json:"entity"`
+}
+
+// GetAccount returns SceneFlowEndpointInput.Account, and is useful for accessing the field via an interface.
+func (v *SceneFlowEndpointInput) GetAccount() *string { return v.Account }
+
+// GetEntity returns SceneFlowEndpointInput.Entity, and is useful for accessing the field via an interface.
+func (v *SceneFlowEndpointInput) GetEntity() string { return v.Entity }
+
+// EXPERIMENTAL: A transfer between entities or accounts within one entity.
+type SceneFlowStepInput struct {
+	// Nonnegative integer minor units or a scenario parameter reference.
+	Amount string `json:"amount"`
+	// The currency of the displayed amounts.
+	Currency SceneFlowCurrencyInput `json:"currency"`
+	// The source of a transfer.
+	From SceneFlowEndpointInput `json:"from"`
+	// The destination of a transfer.
+	To SceneFlowEndpointInput `json:"to"`
+	// The kind of step.
+	Type SceneFlowStepKind `json:"type"`
+}
+
+// GetAmount returns SceneFlowStepInput.Amount, and is useful for accessing the field via an interface.
+func (v *SceneFlowStepInput) GetAmount() string { return v.Amount }
+
+// GetCurrency returns SceneFlowStepInput.Currency, and is useful for accessing the field via an interface.
+func (v *SceneFlowStepInput) GetCurrency() SceneFlowCurrencyInput { return v.Currency }
+
+// GetFrom returns SceneFlowStepInput.From, and is useful for accessing the field via an interface.
+func (v *SceneFlowStepInput) GetFrom() SceneFlowEndpointInput { return v.From }
+
+// GetTo returns SceneFlowStepInput.To, and is useful for accessing the field via an interface.
+func (v *SceneFlowStepInput) GetTo() SceneFlowEndpointInput { return v.To }
+
+// GetType returns SceneFlowStepInput.Type, and is useful for accessing the field via an interface.
+func (v *SceneFlowStepInput) GetType() SceneFlowStepKind { return v.Type }
+
+// EXPERIMENTAL: The kind of a flow step.
+type SceneFlowStepKind string
+
+const (
+	// Moves funds between entities or accounts within one entity.
+	SceneFlowStepKindTransfer SceneFlowStepKind = "transfer"
+)
+
+var AllSceneFlowStepKind = []SceneFlowStepKind{
+	SceneFlowStepKindTransfer,
+}
+
+// EXPERIMENTAL: Display-only funds movement for a scenario step.
+type SceneFlowTransitionInput struct {
+	// The flow steps, applied in order.
+	Steps []SceneFlowStepInput `json:"steps"`
+}
+
+// GetSteps returns SceneFlowTransitionInput.Steps, and is useful for accessing the field via an interface.
+func (v *SceneFlowTransitionInput) GetSteps() []SceneFlowStepInput { return v.Steps }
 
 type SceneInput struct {
 	// The ordered simulated events that make up the Scene.
@@ -11689,11 +14363,11 @@ func (v *SchemaConditionInput) GetTotalBalance() *SchemaInt96ConditionInput { re
 
 // The consistency configuration for entities created within Ledgers created by this Schema.
 //
-// See [Configure consistency](https://fragment.dev/guides/configure-consistency).
+// See [Configure consistency](https://fragment.dev/docs/configure-consistency).
 type SchemaConsistencyConfigInput struct {
 	// The consistency mode for the Ledger Entries list query within Ledgers created by this Schema.
 	//
-	// See [Configure consistency](https://fragment.dev/guides/configure-consistency).
+	// See [Configure consistency](https://fragment.dev/docs/configure-consistency).
 	Entries *SchemaConsistencyMode `json:"entries"`
 }
 
@@ -11702,7 +14376,7 @@ func (v *SchemaConsistencyConfigInput) GetEntries() *SchemaConsistencyMode { ret
 
 // The consistency modes available for entities created within this Schema.
 //
-// See [Configure consistency](https://fragment.dev/guides/configure-consistency).
+// See [Configure consistency](https://fragment.dev/docs/configure-consistency).
 type SchemaConsistencyMode string
 
 const (
@@ -11761,12 +14435,79 @@ func (v *SchemaExternalAccountMatchInput) GetLinkIk() *string { return v.LinkIk 
 // GetLinkType returns SchemaExternalAccountMatchInput.LinkType, and is useful for accessing the field via an interface.
 func (v *SchemaExternalAccountMatchInput) GetLinkType() *LinkType { return v.LinkType }
 
+// EXPERIMENTAL: An existing account displayed under an entity.
+type SchemaFlowAccountInput struct {
+	// The account path, with instance values or scenario parameter placeholders for templates.
+	Path string `json:"path"`
+}
+
+// GetPath returns SchemaFlowAccountInput.Path, and is useful for accessing the field via an interface.
+func (v *SchemaFlowAccountInput) GetPath() string { return v.Path }
+
+// EXPERIMENTAL: An entity role, instantiated by scenario parameters.
+type SchemaFlowEntityInput struct {
+	// The account paths to display for this entity.
+	Accounts []SchemaFlowAccountInput `json:"accounts"`
+	// The scenario parameter identifying an instance, such as user_id for Alice.
+	IdentityParameter *string `json:"identityParameter"`
+	// A stable key for the entity role.
+	Key string `json:"key"`
+	// The display name of the role or static entity.
+	Name string `json:"name"`
+	// Relationship to the ledger owner: senders appear left, receivers right. Required for every entity except the ledger entity.
+	Relationship *SchemaFlowRelationship `json:"relationship"`
+}
+
+// GetAccounts returns SchemaFlowEntityInput.Accounts, and is useful for accessing the field via an interface.
+func (v *SchemaFlowEntityInput) GetAccounts() []SchemaFlowAccountInput { return v.Accounts }
+
+// GetIdentityParameter returns SchemaFlowEntityInput.IdentityParameter, and is useful for accessing the field via an interface.
+func (v *SchemaFlowEntityInput) GetIdentityParameter() *string { return v.IdentityParameter }
+
+// GetKey returns SchemaFlowEntityInput.Key, and is useful for accessing the field via an interface.
+func (v *SchemaFlowEntityInput) GetKey() string { return v.Key }
+
+// GetName returns SchemaFlowEntityInput.Name, and is useful for accessing the field via an interface.
+func (v *SchemaFlowEntityInput) GetName() string { return v.Name }
+
+// GetRelationship returns SchemaFlowEntityInput.Relationship, and is useful for accessing the field via an interface.
+func (v *SchemaFlowEntityInput) GetRelationship() *SchemaFlowRelationship { return v.Relationship }
+
+// EXPERIMENTAL: Entities in a schema flow.
+type SchemaFlowInput struct {
+	// The entity roles and their associated accounts.
+	Entities []SchemaFlowEntityInput `json:"entities"`
+	// EXPERIMENTAL: The entity whose ledger contains the chart of accounts.
+	LedgerEntity *string `json:"ledgerEntity"`
+}
+
+// GetEntities returns SchemaFlowInput.Entities, and is useful for accessing the field via an interface.
+func (v *SchemaFlowInput) GetEntities() []SchemaFlowEntityInput { return v.Entities }
+
+// GetLedgerEntity returns SchemaFlowInput.LedgerEntity, and is useful for accessing the field via an interface.
+func (v *SchemaFlowInput) GetLedgerEntity() *string { return v.LedgerEntity }
+
+// EXPERIMENTAL: An entity relationship to the ledger owner.
+type SchemaFlowRelationship string
+
+const (
+	SchemaFlowRelationshipReceiver SchemaFlowRelationship = "receiver"
+	SchemaFlowRelationshipSender   SchemaFlowRelationship = "sender"
+)
+
+var AllSchemaFlowRelationship = []SchemaFlowRelationship{
+	SchemaFlowRelationshipReceiver,
+	SchemaFlowRelationshipSender,
+}
+
 // Input to the API for creating a Schema.
 type SchemaInput struct {
 	// The Chart of Accounts for the Schema.
 	ChartOfAccounts ChartOfAccountsInput `json:"chartOfAccounts"`
 	// The consistency configuration for this Schema.
 	ConsistencyConfig *SchemaConsistencyConfigInput `json:"consistencyConfig"`
+	// EXPERIMENTAL: Entities and account relationships for the optional schema flow.
+	Flow *SchemaFlowInput `json:"flow"`
 	// Any groups associated with this Schema.
 	Groups []GroupInput `json:"groups"`
 	// The key of the Schema. This is a stable, unique identifier for the Schema. Uniqueness is enforced at the Workspace level.
@@ -11788,6 +14529,9 @@ func (v *SchemaInput) GetChartOfAccounts() ChartOfAccountsInput { return v.Chart
 func (v *SchemaInput) GetConsistencyConfig() *SchemaConsistencyConfigInput {
 	return v.ConsistencyConfig
 }
+
+// GetFlow returns SchemaInput.Flow, and is useful for accessing the field via an interface.
+func (v *SchemaInput) GetFlow() *SchemaFlowInput { return v.Flow }
 
 // GetGroups returns SchemaInput.Groups, and is useful for accessing the field via an interface.
 func (v *SchemaInput) GetGroups() []GroupInput { return v.Groups }
@@ -11835,7 +14579,7 @@ type SchemaLedgerAccountInput struct {
 	// EXPERIMENTAL: Whether or not this Ledger Account is a Clearing Account.
 	// Clearing Accounts have balances that should tend to zero. They are used to track in-progress workflows and payments.
 	Clearing *bool `json:"clearing"`
-	// The consistency configuration for this ledger account. See [Configure consistency](https://fragment.dev/guides/configure-consistency).
+	// The consistency configuration for this ledger account. See [Configure consistency](https://fragment.dev/docs/configure-consistency).
 	ConsistencyConfig *LedgerAccountConsistencyConfigInput `json:"consistencyConfig"`
 	// The currency of this Ledger Account. If this is not set, and `currencyMode` is
 	// not set to `multi`, it is derived from the Chart of Accounts' default.
@@ -12105,7 +14849,7 @@ type SchemaLedgerLineInput struct {
 	// This field is required if the Ledger Account being posted to is a Linked Ledger Account. Otherwise, this field is disallowed.
 	// It supports parameters in its attributes via handlebars syntax.
 	//
-	// See the docs on [reconciling payments](https://fragment.dev/guides/reconcile-payments).
+	// See the docs on [reconciling payments](https://fragment.dev/docs/reconcile-payments).
 	Tx *SchemaTxMatchInput `json:"tx"`
 }
 
@@ -12152,11 +14896,11 @@ func (v *SchemaMatchInput) GetVersion() *int { return v.Version }
 type SchemaPaymentAccountingEventKey string
 
 const (
-	// The payment was captured and is guaranteed to settle.
+	// A payment attempt started.
 	SchemaPaymentAccountingEventKeyInitiated SchemaPaymentAccountingEventKey = "initiated"
-	// EXPERIMENTAL: An initiated refund failed.
+	// An initiated refund failed.
 	SchemaPaymentAccountingEventKeyRefundFailed SchemaPaymentAccountingEventKey = "refund_failed"
-	// EXPERIMENTAL: A refund of the settled payment is initiated.
+	// A refund of the settled payment is initiated.
 	SchemaPaymentAccountingEventKeyRefundInitiated SchemaPaymentAccountingEventKey = "refund_initiated"
 	// The payment settled.
 	SchemaPaymentAccountingEventKeySettled SchemaPaymentAccountingEventKey = "settled"
@@ -12172,18 +14916,52 @@ var AllSchemaPaymentAccountingEventKey = []SchemaPaymentAccountingEventKey{
 // The Ledger Entries a Payment Type posts as a payment moves
 // through its lifecycle, keyed by lifecycle transition.
 type SchemaPaymentAccountingInput struct {
-	// Posted when the payment is captured. Optional.
+	// Posted when the fee for contesting a chargeback is collected.
+	Chargeback_countered *SchemaPaymentEntryInput `json:"chargeback_countered"`
+	// Posted when funds withdrawn for a chargeback are returned.
+	Chargeback_reversed *SchemaPaymentEntryInput `json:"chargeback_reversed"`
+	// Posted when a chargeback opens, withdrawing the disputed amount and the dispute fee.
+	// Every payin Payment Type must define all three chargeback entries, and a payout cannot define them. createPayment requires the parameters they use.
+	Chargeback_settled *SchemaPaymentEntryInput `json:"chargeback_settled"`
+	// Posted when an attempt ends without moving funds: a declined card charge or a refused payout. Required on a payout. Optional on a payin, where a Payment Type that defines it must also define `initiated`.
+	Failed *SchemaPaymentEntryInput `json:"failed"`
+	// Posted when a payment attempt is started. Required on a payout. Optional on a payin, where a Payment Type that defines it must also define `failed`.
 	Initiated *SchemaPaymentEntryInput `json:"initiated"`
-	// EXPERIMENTAL: Posted when an initiated refund fails. Optional.
+	// Posted when a received payment is reconciled to this Payment Type. Required on a received Payment Type. No other Payment Type can define it.
+	Reconciled *SchemaPaymentEntryInput `json:"reconciled"`
+	// Posted when an initiated refund fails. Optional. A payout cannot define it.
 	Refund_failed *SchemaPaymentEntryInput `json:"refund_failed"`
-	// EXPERIMENTAL: Posted when a refund of the settled payment is initiated. Optional.
+	// Posted when a refund of the settled payment is initiated. Optional. A payout cannot define it.
 	Refund_initiated *SchemaPaymentEntryInput `json:"refund_initiated"`
-	// Posted when the payment settles. Every Payment Type must define it.
-	Settled SchemaPaymentEntryInput `json:"settled"`
+	// Posted when the bank sends back a settled payout, or when a reconciled received payment goes back to its sender. Required on a payout and on a received Payment Type. A payin that is not received cannot define it.
+	Returned *SchemaPaymentEntryInput `json:"returned"`
+	// Posted when the payment settles. Required on a payin, optional on a payout. A received Payment Type cannot define it.
+	Settled *SchemaPaymentEntryInput `json:"settled"`
 }
+
+// GetChargeback_countered returns SchemaPaymentAccountingInput.Chargeback_countered, and is useful for accessing the field via an interface.
+func (v *SchemaPaymentAccountingInput) GetChargeback_countered() *SchemaPaymentEntryInput {
+	return v.Chargeback_countered
+}
+
+// GetChargeback_reversed returns SchemaPaymentAccountingInput.Chargeback_reversed, and is useful for accessing the field via an interface.
+func (v *SchemaPaymentAccountingInput) GetChargeback_reversed() *SchemaPaymentEntryInput {
+	return v.Chargeback_reversed
+}
+
+// GetChargeback_settled returns SchemaPaymentAccountingInput.Chargeback_settled, and is useful for accessing the field via an interface.
+func (v *SchemaPaymentAccountingInput) GetChargeback_settled() *SchemaPaymentEntryInput {
+	return v.Chargeback_settled
+}
+
+// GetFailed returns SchemaPaymentAccountingInput.Failed, and is useful for accessing the field via an interface.
+func (v *SchemaPaymentAccountingInput) GetFailed() *SchemaPaymentEntryInput { return v.Failed }
 
 // GetInitiated returns SchemaPaymentAccountingInput.Initiated, and is useful for accessing the field via an interface.
 func (v *SchemaPaymentAccountingInput) GetInitiated() *SchemaPaymentEntryInput { return v.Initiated }
+
+// GetReconciled returns SchemaPaymentAccountingInput.Reconciled, and is useful for accessing the field via an interface.
+func (v *SchemaPaymentAccountingInput) GetReconciled() *SchemaPaymentEntryInput { return v.Reconciled }
 
 // GetRefund_failed returns SchemaPaymentAccountingInput.Refund_failed, and is useful for accessing the field via an interface.
 func (v *SchemaPaymentAccountingInput) GetRefund_failed() *SchemaPaymentEntryInput {
@@ -12195,15 +14973,25 @@ func (v *SchemaPaymentAccountingInput) GetRefund_initiated() *SchemaPaymentEntry
 	return v.Refund_initiated
 }
 
+// GetReturned returns SchemaPaymentAccountingInput.Returned, and is useful for accessing the field via an interface.
+func (v *SchemaPaymentAccountingInput) GetReturned() *SchemaPaymentEntryInput { return v.Returned }
+
 // GetSettled returns SchemaPaymentAccountingInput.Settled, and is useful for accessing the field via an interface.
-func (v *SchemaPaymentAccountingInput) GetSettled() SchemaPaymentEntryInput { return v.Settled }
+func (v *SchemaPaymentAccountingInput) GetSettled() *SchemaPaymentEntryInput { return v.Settled }
 
 // The Ledger Entry a Payment Type posts on a payment lifecycle event.
 type SchemaPaymentEntryInput struct {
+	// Conditions that must be satisfied to post this payment entry. Only the initiated entry accepts conditions. On a payout, a condition on the Payment Account is refused.
+	Conditions []SchemaLedgerEntryConditionInput `json:"conditions"`
 	// Human-readable description of the payment entry.
 	Description *string `json:"description"`
 	// The Ledger Lines in the payment entry.
 	Lines []SchemaPaymentLineInput `json:"lines"`
+}
+
+// GetConditions returns SchemaPaymentEntryInput.Conditions, and is useful for accessing the field via an interface.
+func (v *SchemaPaymentEntryInput) GetConditions() []SchemaLedgerEntryConditionInput {
+	return v.Conditions
 }
 
 // GetDescription returns SchemaPaymentEntryInput.Description, and is useful for accessing the field via an interface.
@@ -12260,17 +15048,36 @@ func (v *SchemaPaymentLineInput) GetSystem() *SchemaSystemLineKind { return v.Sy
 // The payment a Payment Type creates.
 type SchemaPaymentTypeDetailsInput struct {
 	// The amount requested for the payment, as a parameterized expression filled
-	// from createPayment parameters.
-	Amount string `json:"amount"`
+	// from createPayment parameters. Required unless `origin` is `received`.
+	// A `received` Payment Type cannot set it, because the sender sets the amount.
+	Amount *string `json:"amount"`
 	// The direction the payment moves money.
 	Direction SchemaPaymentTypeDirection `json:"direction"`
+	// Who starts the payment. Defaults to `originated`.
+	// A `received` Payment Type must have direction `payin` and rails `[ach]`.
+	Origin *SchemaPaymentTypeOrigin `json:"origin"`
+	// The payment networks the payment moves money over. List exactly one.
+	// Defaults to `[card]` on a `payin` and `[ach]` on a `payout`.
+	// A `payin` accepts only `card`, unless its `origin` is `received`, which accepts only `ach`.
+	Rails []SchemaPaymentTypeRail `json:"rails"`
+	// Key value pairs on a Payment, inherited by its Ledger Entries
+	Tags []SchemaLedgerEntryTagInput `json:"tags"`
 }
 
 // GetAmount returns SchemaPaymentTypeDetailsInput.Amount, and is useful for accessing the field via an interface.
-func (v *SchemaPaymentTypeDetailsInput) GetAmount() string { return v.Amount }
+func (v *SchemaPaymentTypeDetailsInput) GetAmount() *string { return v.Amount }
 
 // GetDirection returns SchemaPaymentTypeDetailsInput.Direction, and is useful for accessing the field via an interface.
 func (v *SchemaPaymentTypeDetailsInput) GetDirection() SchemaPaymentTypeDirection { return v.Direction }
+
+// GetOrigin returns SchemaPaymentTypeDetailsInput.Origin, and is useful for accessing the field via an interface.
+func (v *SchemaPaymentTypeDetailsInput) GetOrigin() *SchemaPaymentTypeOrigin { return v.Origin }
+
+// GetRails returns SchemaPaymentTypeDetailsInput.Rails, and is useful for accessing the field via an interface.
+func (v *SchemaPaymentTypeDetailsInput) GetRails() []SchemaPaymentTypeRail { return v.Rails }
+
+// GetTags returns SchemaPaymentTypeDetailsInput.Tags, and is useful for accessing the field via an interface.
+func (v *SchemaPaymentTypeDetailsInput) GetTags() []SchemaLedgerEntryTagInput { return v.Tags }
 
 // The direction a Payment Type moves money.
 type SchemaPaymentTypeDirection string
@@ -12318,6 +15125,36 @@ func (v *SchemaPaymentTypeInput) GetType() string { return v.Type }
 // GetTypeVersion returns SchemaPaymentTypeInput.TypeVersion, and is useful for accessing the field via an interface.
 func (v *SchemaPaymentTypeInput) GetTypeVersion() int { return v.TypeVersion }
 
+// Who starts the payments of a Payment Type.
+type SchemaPaymentTypeOrigin string
+
+const (
+	// You start the payment with createPayment.
+	SchemaPaymentTypeOriginOriginated SchemaPaymentTypeOrigin = "originated"
+	// A third party starts the payment by sending to a Payment Route.
+	SchemaPaymentTypeOriginReceived SchemaPaymentTypeOrigin = "received"
+)
+
+var AllSchemaPaymentTypeOrigin = []SchemaPaymentTypeOrigin{
+	SchemaPaymentTypeOriginOriginated,
+	SchemaPaymentTypeOriginReceived,
+}
+
+// A payment network a Payment Type moves money over.
+type SchemaPaymentTypeRail string
+
+const (
+	// The ACH network.
+	SchemaPaymentTypeRailAch SchemaPaymentTypeRail = "ach"
+	// Card networks.
+	SchemaPaymentTypeRailCard SchemaPaymentTypeRail = "card"
+)
+
+var AllSchemaPaymentTypeRail = []SchemaPaymentTypeRail{
+	SchemaPaymentTypeRailAch,
+	SchemaPaymentTypeRailCard,
+}
+
 // The status of a Payment Type.
 type SchemaPaymentTypeStatus string
 
@@ -12330,11 +15167,16 @@ var AllSchemaPaymentTypeStatus = []SchemaPaymentTypeStatus{
 	SchemaPaymentTypeStatusActive,
 }
 
-// The Payment Types in your Schema.
+// The Payment Types and Route Types in your Schema.
 type SchemaPaymentsInput struct {
-	// A list of Payment Type definitions.
+	// A list of Route Type definitions.
+	RouteTypes []SchemaRouteTypeInput `json:"routeTypes"`
+	// A list of Payment Type definitions. It can be empty when the Schema defines a Route Type.
 	Types []SchemaPaymentTypeInput `json:"types"`
 }
+
+// GetRouteTypes returns SchemaPaymentsInput.RouteTypes, and is useful for accessing the field via an interface.
+func (v *SchemaPaymentsInput) GetRouteTypes() []SchemaRouteTypeInput { return v.RouteTypes }
 
 // GetTypes returns SchemaPaymentsInput.Types, and is useful for accessing the field via an interface.
 func (v *SchemaPaymentsInput) GetTypes() []SchemaPaymentTypeInput { return v.Types }
@@ -12349,13 +15191,144 @@ type SchemaRepeatedConfigInput struct {
 // GetKey returns SchemaRepeatedConfigInput.Key, and is useful for accessing the field via an interface.
 func (v *SchemaRepeatedConfigInput) GetKey() string { return v.Key }
 
+// The Ledger Entries a Route Type posts for a received Payment before a
+// Payment Type is chosen for it. A Route Type defines all four, and none
+// can have conditions.
+type SchemaRouteAccountingInput struct {
+	// Posted when received funds go back to the sender before the Payment is reconciled.
+	Returned_payin SchemaPaymentEntryInput `json:"returned_payin"`
+	// Posted when pulled funds come back before the Payment is reconciled.
+	Returned_payout SchemaPaymentEntryInput `json:"returned_payout"`
+	// Posted when received funds become available.
+	Unreconciled_payin SchemaPaymentEntryInput `json:"unreconciled_payin"`
+	// Posted when a third party pulls funds.
+	Unreconciled_payout SchemaPaymentEntryInput `json:"unreconciled_payout"`
+}
+
+// GetReturned_payin returns SchemaRouteAccountingInput.Returned_payin, and is useful for accessing the field via an interface.
+func (v *SchemaRouteAccountingInput) GetReturned_payin() SchemaPaymentEntryInput {
+	return v.Returned_payin
+}
+
+// GetReturned_payout returns SchemaRouteAccountingInput.Returned_payout, and is useful for accessing the field via an interface.
+func (v *SchemaRouteAccountingInput) GetReturned_payout() SchemaPaymentEntryInput {
+	return v.Returned_payout
+}
+
+// GetUnreconciled_payin returns SchemaRouteAccountingInput.Unreconciled_payin, and is useful for accessing the field via an interface.
+func (v *SchemaRouteAccountingInput) GetUnreconciled_payin() SchemaPaymentEntryInput {
+	return v.Unreconciled_payin
+}
+
+// GetUnreconciled_payout returns SchemaRouteAccountingInput.Unreconciled_payout, and is useful for accessing the field via an interface.
+func (v *SchemaRouteAccountingInput) GetUnreconciled_payout() SchemaPaymentEntryInput {
+	return v.Unreconciled_payout
+}
+
+// The movements a Payment Route accepts.
+type SchemaRouteTypeDirection string
+
+const (
+	// Payins, where a third party sends money, and payouts, where a third party pulls money.
+	SchemaRouteTypeDirectionBoth SchemaRouteTypeDirection = "both"
+)
+
+var AllSchemaRouteTypeDirection = []SchemaRouteTypeDirection{
+	SchemaRouteTypeDirectionBoth,
+}
+
+// A Route Type in a Schema. All Route Types defined in a
+// Schema must have a unique `type` and `typeVersion` pair.
+type SchemaRouteTypeInput struct {
+	// The Ledger Entries posted for a received Payment before it is reconciled.
+	Accounting SchemaRouteAccountingInput `json:"accounting"`
+	// The movements a Payment Route accepts.
+	Direction SchemaRouteTypeDirection `json:"direction"`
+	// The kind of receiving instrument a Payment Route provisions.
+	RouteType SchemaRouteTypeInstrument `json:"routeType"`
+	// The status of this Route Type.
+	Status SchemaRouteTypeStatus `json:"status"`
+	// Key value pairs on a Payment Route, filled from the parameters it is created with.
+	Tags []SchemaLedgerEntryTagInput `json:"tags"`
+	// The type of this Route Type. This is a stable, unique identifier for it.
+	// Uniqueness is enforced at the Schema level.
+	Type string `json:"type"`
+	// The version of the Route Type.
+	TypeVersion int `json:"typeVersion"`
+}
+
+// GetAccounting returns SchemaRouteTypeInput.Accounting, and is useful for accessing the field via an interface.
+func (v *SchemaRouteTypeInput) GetAccounting() SchemaRouteAccountingInput { return v.Accounting }
+
+// GetDirection returns SchemaRouteTypeInput.Direction, and is useful for accessing the field via an interface.
+func (v *SchemaRouteTypeInput) GetDirection() SchemaRouteTypeDirection { return v.Direction }
+
+// GetRouteType returns SchemaRouteTypeInput.RouteType, and is useful for accessing the field via an interface.
+func (v *SchemaRouteTypeInput) GetRouteType() SchemaRouteTypeInstrument { return v.RouteType }
+
+// GetStatus returns SchemaRouteTypeInput.Status, and is useful for accessing the field via an interface.
+func (v *SchemaRouteTypeInput) GetStatus() SchemaRouteTypeStatus { return v.Status }
+
+// GetTags returns SchemaRouteTypeInput.Tags, and is useful for accessing the field via an interface.
+func (v *SchemaRouteTypeInput) GetTags() []SchemaLedgerEntryTagInput { return v.Tags }
+
+// GetType returns SchemaRouteTypeInput.Type, and is useful for accessing the field via an interface.
+func (v *SchemaRouteTypeInput) GetType() string { return v.Type }
+
+// GetTypeVersion returns SchemaRouteTypeInput.TypeVersion, and is useful for accessing the field via an interface.
+func (v *SchemaRouteTypeInput) GetTypeVersion() int { return v.TypeVersion }
+
+// The kind of receiving instrument a Payment Route provisions.
+type SchemaRouteTypeInstrument string
+
+const (
+	// A bank account number that receives ACH payments.
+	SchemaRouteTypeInstrumentBankAccount SchemaRouteTypeInstrument = "bank_account"
+)
+
+var AllSchemaRouteTypeInstrument = []SchemaRouteTypeInstrument{
+	SchemaRouteTypeInstrumentBankAccount,
+}
+
+// The status of a Route Type.
+type SchemaRouteTypeStatus string
+
+const (
+	// The Route Type is active.
+	SchemaRouteTypeStatusActive SchemaRouteTypeStatus = "active"
+)
+
+var AllSchemaRouteTypeStatus = []SchemaRouteTypeStatus{
+	SchemaRouteTypeStatusActive,
+}
+
 // Identifies a system-owned line in a payment entry. The amounts of system
 // lines are filled by Fragment when the payment entry is posted.
 type SchemaSystemLineKind string
 
 const (
+	// The line removing the countered fee from the Payment Account when a chargeback is contested.
+	SchemaSystemLineKindPaymentChargebackCounteredFeeLine SchemaSystemLineKind = "payment_chargeback_countered_fee_line"
+	// The line restoring the countered fee to the Payment Account when a chargeback is reversed.
+	SchemaSystemLineKindPaymentChargebackCounteredFeeReversalLine SchemaSystemLineKind = "payment_chargeback_countered_fee_reversal_line"
+	// The line removing the dispute fee from the Payment Account when a chargeback opens.
+	SchemaSystemLineKindPaymentChargebackFeeLine SchemaSystemLineKind = "payment_chargeback_fee_line"
+	// The line removing the disputed amount from the Payment Account when a chargeback opens.
+	SchemaSystemLineKindPaymentChargebackLine SchemaSystemLineKind = "payment_chargeback_line"
+	// The line restoring a disputed amount to the Payment Account when a chargeback is reversed.
+	SchemaSystemLineKindPaymentChargebackReversalLine SchemaSystemLineKind = "payment_chargeback_reversal_line"
 	// The line carrying the Fragment fee amount, posted to the Payment Account.
 	SchemaSystemLineKindPaymentFeeLine SchemaSystemLineKind = "payment_fee_line"
+	// The line restoring the Fragment fee to the Payment Account when a payout fails.
+	SchemaSystemLineKindPaymentFeeReversalLine SchemaSystemLineKind = "payment_fee_reversal_line"
+	// The line carrying the returned amount of a received pay-in, posted to the Payment Account.
+	SchemaSystemLineKindPaymentPayinReturnLine SchemaSystemLineKind = "payment_payin_return_line"
+	// The line removing the payout amount from the Payment Account when a payout is initiated.
+	SchemaSystemLineKindPaymentPayoutLine SchemaSystemLineKind = "payment_payout_line"
+	// The line restoring the payout return amount to the Payment Account when a payout is returned.
+	SchemaSystemLineKindPaymentPayoutReturnLine SchemaSystemLineKind = "payment_payout_return_line"
+	// The line restoring the payout amount to the Payment Account when a payout fails.
+	SchemaSystemLineKindPaymentPayoutReversalLine SchemaSystemLineKind = "payment_payout_reversal_line"
 	// The line removing the refund amount from the Payment Account when a Refund is initiated.
 	SchemaSystemLineKindPaymentRefundLine SchemaSystemLineKind = "payment_refund_line"
 	// The line restoring the refund amount to the Payment Account when a Refund fails.
@@ -12365,7 +15338,17 @@ const (
 )
 
 var AllSchemaSystemLineKind = []SchemaSystemLineKind{
+	SchemaSystemLineKindPaymentChargebackCounteredFeeLine,
+	SchemaSystemLineKindPaymentChargebackCounteredFeeReversalLine,
+	SchemaSystemLineKindPaymentChargebackFeeLine,
+	SchemaSystemLineKindPaymentChargebackLine,
+	SchemaSystemLineKindPaymentChargebackReversalLine,
 	SchemaSystemLineKindPaymentFeeLine,
+	SchemaSystemLineKindPaymentFeeReversalLine,
+	SchemaSystemLineKindPaymentPayinReturnLine,
+	SchemaSystemLineKindPaymentPayoutLine,
+	SchemaSystemLineKindPaymentPayoutReturnLine,
+	SchemaSystemLineKindPaymentPayoutReversalLine,
 	SchemaSystemLineKindPaymentRefundLine,
 	SchemaSystemLineKindPaymentRefundReversalLine,
 	SchemaSystemLineKindPaymentSettlementLine,
@@ -12385,6 +15368,297 @@ func (v *SchemaTxMatchInput) GetExternalId() *string { return v.ExternalId }
 
 // GetId returns SchemaTxMatchInput.Id, and is useful for accessing the field via an interface.
 func (v *SchemaTxMatchInput) GetId() *string { return v.Id }
+
+// The ACH credit to simulate.
+type SimulatePaymentAchCreditInput struct {
+	// The amount of the credit, in whole cents.
+	Amount string `json:"amount"`
+	// The currency of the credit.
+	Currency PaymentCurrencyCode `json:"currency"`
+	// The Payment Route that receives the credit. It must be `active`.
+	PaymentRoute PaymentRouteMatchInput `json:"paymentRoute"`
+	// The statement descriptor the sender attaches to the credit, such as a remittance reference.
+	StatementDescriptor *string `json:"statementDescriptor"`
+}
+
+// GetAmount returns SimulatePaymentAchCreditInput.Amount, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentAchCreditInput) GetAmount() string { return v.Amount }
+
+// GetCurrency returns SimulatePaymentAchCreditInput.Currency, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentAchCreditInput) GetCurrency() PaymentCurrencyCode { return v.Currency }
+
+// GetPaymentRoute returns SimulatePaymentAchCreditInput.PaymentRoute, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentAchCreditInput) GetPaymentRoute() PaymentRouteMatchInput {
+	return v.PaymentRoute
+}
+
+// GetStatementDescriptor returns SimulatePaymentAchCreditInput.StatementDescriptor, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentAchCreditInput) GetStatementDescriptor() *string {
+	return v.StatementDescriptor
+}
+
+// The ACH movement to simulate.
+type SimulatePaymentAchInput struct {
+	// A credit arriving on a Payment Route.
+	Credit SimulatePaymentAchCreditInput `json:"credit"`
+}
+
+// GetCredit returns SimulatePaymentAchInput.Credit, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentAchInput) GetCredit() SimulatePaymentAchCreditInput { return v.Credit }
+
+// The Payment to simulate.
+type SimulatePaymentInput struct {
+	// A movement over the ACH network.
+	Ach SimulatePaymentAchInput `json:"ach"`
+}
+
+// GetAch returns SimulatePaymentInput.Ach, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentInput) GetAch() SimulatePaymentAchInput { return v.Ach }
+
+// SimulatePaymentResponse is returned by SimulatePayment on success.
+type SimulatePaymentResponse struct {
+	// Simulate a Payment arriving on a Payment Route. Only available in sandbox workspaces. The Payment is created when the funds arrive, not by this call.
+	SimulatePayment SimulatePaymentSimulatePaymentSimulatePaymentResponse `json:"-"`
+}
+
+// GetSimulatePayment returns SimulatePaymentResponse.SimulatePayment, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentResponse) GetSimulatePayment() SimulatePaymentSimulatePaymentSimulatePaymentResponse {
+	return v.SimulatePayment
+}
+
+func (v *SimulatePaymentResponse) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*SimulatePaymentResponse
+		SimulatePayment json.RawMessage `json:"simulatePayment"`
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.SimulatePaymentResponse = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	{
+		dst := &v.SimulatePayment
+		src := firstPass.SimulatePayment
+		if len(src) != 0 && string(src) != "null" {
+			err = __unmarshalSimulatePaymentSimulatePaymentSimulatePaymentResponse(
+				src, dst)
+			if err != nil {
+				return fmt.Errorf(
+					"unable to unmarshal SimulatePaymentResponse.SimulatePayment: %w", err)
+			}
+		}
+	}
+	return nil
+}
+
+type __premarshalSimulatePaymentResponse struct {
+	SimulatePayment json.RawMessage `json:"simulatePayment"`
+}
+
+func (v *SimulatePaymentResponse) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *SimulatePaymentResponse) __premarshalJSON() (*__premarshalSimulatePaymentResponse, error) {
+	var retval __premarshalSimulatePaymentResponse
+
+	{
+
+		dst := &retval.SimulatePayment
+		src := v.SimulatePayment
+		var err error
+		*dst, err = __marshalSimulatePaymentSimulatePaymentSimulatePaymentResponse(
+			&src)
+		if err != nil {
+			return nil, fmt.Errorf(
+				"unable to marshal SimulatePaymentResponse.SimulatePayment: %w", err)
+		}
+	}
+	return &retval, nil
+}
+
+// SimulatePaymentSimulatePaymentBadRequestError includes the requested fields of the GraphQL type BadRequestError.
+// The GraphQL type's documentation follows.
+//
+// Equivalent to an HTTP 400 - request either has missing or incorrect data
+type SimulatePaymentSimulatePaymentBadRequestError struct {
+	Typename *string `json:"__typename"`
+	// The status code of error. For example, 'ledger_not_found'.
+	Code string `json:"code"`
+	// The error message
+	Message string `json:"message"`
+	// Whether or not the operation is retryable
+	Retryable bool `json:"retryable"`
+}
+
+// GetTypename returns SimulatePaymentSimulatePaymentBadRequestError.Typename, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentSimulatePaymentBadRequestError) GetTypename() *string { return v.Typename }
+
+// GetCode returns SimulatePaymentSimulatePaymentBadRequestError.Code, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentSimulatePaymentBadRequestError) GetCode() string { return v.Code }
+
+// GetMessage returns SimulatePaymentSimulatePaymentBadRequestError.Message, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentSimulatePaymentBadRequestError) GetMessage() string { return v.Message }
+
+// GetRetryable returns SimulatePaymentSimulatePaymentBadRequestError.Retryable, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentSimulatePaymentBadRequestError) GetRetryable() bool { return v.Retryable }
+
+// SimulatePaymentSimulatePaymentInternalError includes the requested fields of the GraphQL type InternalError.
+// The GraphQL type's documentation follows.
+//
+// Equivalent to an HTTP 5XX - something went wrong with our API.
+type SimulatePaymentSimulatePaymentInternalError struct {
+	Typename *string `json:"__typename"`
+	// The status code of error. For example, 'ledger_not_found'.
+	Code string `json:"code"`
+	// The error message
+	Message string `json:"message"`
+	// Whether or not the operation is retryable
+	Retryable bool `json:"retryable"`
+}
+
+// GetTypename returns SimulatePaymentSimulatePaymentInternalError.Typename, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentSimulatePaymentInternalError) GetTypename() *string { return v.Typename }
+
+// GetCode returns SimulatePaymentSimulatePaymentInternalError.Code, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentSimulatePaymentInternalError) GetCode() string { return v.Code }
+
+// GetMessage returns SimulatePaymentSimulatePaymentInternalError.Message, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentSimulatePaymentInternalError) GetMessage() string { return v.Message }
+
+// GetRetryable returns SimulatePaymentSimulatePaymentInternalError.Retryable, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentSimulatePaymentInternalError) GetRetryable() bool { return v.Retryable }
+
+// SimulatePaymentSimulatePaymentSimulatePaymentResponse includes the requested fields of the GraphQL interface SimulatePaymentResponse.
+//
+// SimulatePaymentSimulatePaymentSimulatePaymentResponse is implemented by the following types:
+// SimulatePaymentSimulatePaymentBadRequestError
+// SimulatePaymentSimulatePaymentInternalError
+// SimulatePaymentSimulatePaymentSimulatePaymentResult
+type SimulatePaymentSimulatePaymentSimulatePaymentResponse interface {
+	implementsGraphQLInterfaceSimulatePaymentSimulatePaymentSimulatePaymentResponse()
+	// GetTypename returns the receiver's concrete GraphQL type-name (see interface doc for possible values).
+	GetTypename() *string
+}
+
+func (v *SimulatePaymentSimulatePaymentBadRequestError) implementsGraphQLInterfaceSimulatePaymentSimulatePaymentSimulatePaymentResponse() {
+}
+func (v *SimulatePaymentSimulatePaymentInternalError) implementsGraphQLInterfaceSimulatePaymentSimulatePaymentSimulatePaymentResponse() {
+}
+func (v *SimulatePaymentSimulatePaymentSimulatePaymentResult) implementsGraphQLInterfaceSimulatePaymentSimulatePaymentSimulatePaymentResponse() {
+}
+
+func __unmarshalSimulatePaymentSimulatePaymentSimulatePaymentResponse(b []byte, v *SimulatePaymentSimulatePaymentSimulatePaymentResponse) error {
+	if string(b) == "null" {
+		return nil
+	}
+
+	var tn struct {
+		TypeName string `json:"__typename"`
+	}
+	err := json.Unmarshal(b, &tn)
+	if err != nil {
+		return err
+	}
+
+	switch tn.TypeName {
+	case "BadRequestError":
+		*v = new(SimulatePaymentSimulatePaymentBadRequestError)
+		return json.Unmarshal(b, *v)
+	case "InternalError":
+		*v = new(SimulatePaymentSimulatePaymentInternalError)
+		return json.Unmarshal(b, *v)
+	case "SimulatePaymentResult":
+		*v = new(SimulatePaymentSimulatePaymentSimulatePaymentResult)
+		return json.Unmarshal(b, *v)
+	case "":
+		return fmt.Errorf(
+			"response was missing SimulatePaymentResponse.__typename")
+	default:
+		return fmt.Errorf(
+			`unexpected concrete type for SimulatePaymentSimulatePaymentSimulatePaymentResponse: "%v"`, tn.TypeName)
+	}
+}
+
+func __marshalSimulatePaymentSimulatePaymentSimulatePaymentResponse(v *SimulatePaymentSimulatePaymentSimulatePaymentResponse) ([]byte, error) {
+
+	var typename string
+	switch v := (*v).(type) {
+	case *SimulatePaymentSimulatePaymentBadRequestError:
+		typename = "BadRequestError"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*SimulatePaymentSimulatePaymentBadRequestError
+		}{typename, v}
+		return json.Marshal(result)
+	case *SimulatePaymentSimulatePaymentInternalError:
+		typename = "InternalError"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*SimulatePaymentSimulatePaymentInternalError
+		}{typename, v}
+		return json.Marshal(result)
+	case *SimulatePaymentSimulatePaymentSimulatePaymentResult:
+		typename = "SimulatePaymentResult"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*SimulatePaymentSimulatePaymentSimulatePaymentResult
+		}{typename, v}
+		return json.Marshal(result)
+	case nil:
+		return []byte("null"), nil
+	default:
+		return nil, fmt.Errorf(
+			`unexpected concrete type for SimulatePaymentSimulatePaymentSimulatePaymentResponse: "%T"`, v)
+	}
+}
+
+// SimulatePaymentSimulatePaymentSimulatePaymentResult includes the requested fields of the GraphQL type SimulatePaymentResult.
+// The GraphQL type's documentation follows.
+//
+// The submitted simulation. It names no Payment: the Payment is created when the funds arrive, and the `payment.received` webhook carries its ID.
+type SimulatePaymentSimulatePaymentSimulatePaymentResult struct {
+	Typename *string `json:"__typename"`
+	// The outcome of submitting the simulation.
+	Status SimulatePaymentStatus `json:"status"`
+}
+
+// GetTypename returns SimulatePaymentSimulatePaymentSimulatePaymentResult.Typename, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentSimulatePaymentSimulatePaymentResult) GetTypename() *string {
+	return v.Typename
+}
+
+// GetStatus returns SimulatePaymentSimulatePaymentSimulatePaymentResult.Status, and is useful for accessing the field via an interface.
+func (v *SimulatePaymentSimulatePaymentSimulatePaymentResult) GetStatus() SimulatePaymentStatus {
+	return v.Status
+}
+
+// The outcome of submitting a simulated Payment.
+type SimulatePaymentStatus string
+
+const (
+	// The payment provider accepted the simulation. The Payment is created when the funds arrive.
+	SimulatePaymentStatusSuccess SimulatePaymentStatus = "success"
+)
+
+var AllSimulatePaymentStatus = []SimulatePaymentStatus{
+	SimulatePaymentStatusSuccess,
+}
 
 // StoreSchemaResponse is returned by StoreSchema on success.
 type StoreSchemaResponse struct {
@@ -12713,7 +15987,7 @@ func (v *StringMatchFilter) GetMatchesAny() []string { return v.MatchesAny }
 
 // SyncCustomAccountsByLinkIkResponse is returned by SyncCustomAccountsByLinkIk on success.
 type SyncCustomAccountsByLinkIkResponse struct {
-	// Once you've created a [Custom Link](https://fragment.dev/guides/sync-payments#custom-link), create accounts under it using this mutation. Each Custom Account is an immutable, single-entry view of all the transactions in the external account. You can sync up to 100 Custom Accounts in one API call.
+	// Once you've created a [Custom Link](https://fragment.dev/docs/sync-payments#custom-link), create accounts under it using this mutation. Each Custom Account is an immutable, single-entry view of all the transactions in the external account. You can sync up to 100 Custom Accounts in one API call.
 	SyncCustomAccounts SyncCustomAccountsByLinkIkSyncCustomAccountsSyncCustomAccountsResponse `json:"-"`
 }
 
@@ -13004,7 +16278,7 @@ func (v *SyncCustomAccountsByLinkIkSyncCustomAccountsSyncCustomAccountsResultAcc
 
 // SyncCustomAccountsResponse is returned by SyncCustomAccounts on success.
 type SyncCustomAccountsResponse struct {
-	// Once you've created a [Custom Link](https://fragment.dev/guides/sync-payments#custom-link), create accounts under it using this mutation. Each Custom Account is an immutable, single-entry view of all the transactions in the external account. You can sync up to 100 Custom Accounts in one API call.
+	// Once you've created a [Custom Link](https://fragment.dev/docs/sync-payments#custom-link), create accounts under it using this mutation. Each Custom Account is an immutable, single-entry view of all the transactions in the external account. You can sync up to 100 Custom Accounts in one API call.
 	SyncCustomAccounts SyncCustomAccountsSyncCustomAccountsSyncCustomAccountsResponse `json:"-"`
 }
 
@@ -13285,7 +16559,7 @@ func (v *SyncCustomAccountsSyncCustomAccountsSyncCustomAccountsResultAccountsExt
 
 // SyncCustomTxsByLinkIkResponse is returned by SyncCustomTxsByLinkIk on success.
 type SyncCustomTxsByLinkIkResponse struct {
-	// You can create transactions under a Custom Account in a [Custom Link](https://fragment.dev/guides/sync-payments#custom-link) using this mutation. Once you've imported transactions, you can use the reconcileTx mutation to add them to a Ledger via the Linked Ledger Account. You can sync up to 100 Custom Transactions in one API call.
+	// You can create transactions under a Custom Account in a [Custom Link](https://fragment.dev/docs/sync-payments#custom-link) using this mutation. Once you've imported transactions, you can use the reconcileTx mutation to add them to a Ledger via the Linked Ledger Account. You can sync up to 100 Custom Transactions in one API call.
 	SyncCustomTxs SyncCustomTxsByLinkIkSyncCustomTxsSyncCustomTxsResponse `json:"-"`
 }
 
@@ -13571,7 +16845,7 @@ func (v *SyncCustomTxsByLinkIkSyncCustomTxsSyncCustomTxsResultTxsTx) GetPosted()
 
 // SyncCustomTxsResponse is returned by SyncCustomTxs on success.
 type SyncCustomTxsResponse struct {
-	// You can create transactions under a Custom Account in a [Custom Link](https://fragment.dev/guides/sync-payments#custom-link) using this mutation. Once you've imported transactions, you can use the reconcileTx mutation to add them to a Ledger via the Linked Ledger Account. You can sync up to 100 Custom Transactions in one API call.
+	// You can create transactions under a Custom Account in a [Custom Link](https://fragment.dev/docs/sync-payments#custom-link) using this mutation. Once you've imported transactions, you can use the reconcileTx mutation to add them to a Ledger via the Linked Ledger Account. You can sync up to 100 Custom Transactions in one API call.
 	SyncCustomTxs SyncCustomTxsSyncCustomTxsSyncCustomTxsResponse `json:"-"`
 }
 
@@ -14650,6 +17924,19 @@ func (v *UpdateLedgerUpdateLedgerUpdateLedgerResultLedger) GetIk() string { retu
 // GetName returns UpdateLedgerUpdateLedgerUpdateLedgerResultLedger.Name, and is useful for accessing the field via an interface.
 func (v *UpdateLedgerUpdateLedgerUpdateLedgerResultLedger) GetName() string { return v.Name }
 
+type UserFilter struct {
+	// Filter by the User's email address.
+	Email EmailFilter `json:"email"`
+	// The Ledger the User belongs to.
+	Ledger LedgerMatchInput `json:"ledger"`
+}
+
+// GetEmail returns UserFilter.Email, and is useful for accessing the field via an interface.
+func (v *UserFilter) GetEmail() EmailFilter { return v.Email }
+
+// GetLedger returns UserFilter.Ledger, and is useful for accessing the field via an interface.
+func (v *UserFilter) GetLedger() LedgerMatchInput { return v.Ledger }
+
 // __AddLedgerEntriesInput is used internally by genqlient
 type __AddLedgerEntriesInput struct {
 	Entries []AddLedgerEntryInput `json:"entries"`
@@ -14822,6 +18109,30 @@ func (v *__CreatePaymentMethodSetupInput) GetLedgerIk() string { return v.Ledger
 // GetEmail returns __CreatePaymentMethodSetupInput.Email, and is useful for accessing the field via an interface.
 func (v *__CreatePaymentMethodSetupInput) GetEmail() string { return v.Email }
 
+// __CreatePaymentRouteInput is used internally by genqlient
+type __CreatePaymentRouteInput struct {
+	Ik           string                  `json:"ik"`
+	Ledger       LedgerMatchInput        `json:"ledger"`
+	PaymentRoute CreatePaymentRouteInput `json:"paymentRoute"`
+}
+
+// GetIk returns __CreatePaymentRouteInput.Ik, and is useful for accessing the field via an interface.
+func (v *__CreatePaymentRouteInput) GetIk() string { return v.Ik }
+
+// GetLedger returns __CreatePaymentRouteInput.Ledger, and is useful for accessing the field via an interface.
+func (v *__CreatePaymentRouteInput) GetLedger() LedgerMatchInput { return v.Ledger }
+
+// GetPaymentRoute returns __CreatePaymentRouteInput.PaymentRoute, and is useful for accessing the field via an interface.
+func (v *__CreatePaymentRouteInput) GetPaymentRoute() CreatePaymentRouteInput { return v.PaymentRoute }
+
+// __CreateWebhookSubscriptionInput is used internally by genqlient
+type __CreateWebhookSubscriptionInput struct {
+	Url string `json:"url"`
+}
+
+// GetUrl returns __CreateWebhookSubscriptionInput.Url, and is useful for accessing the field via an interface.
+func (v *__CreateWebhookSubscriptionInput) GetUrl() string { return v.Url }
+
 // __DeleteCustomTxsInput is used internally by genqlient
 type __DeleteCustomTxsInput struct {
 	Txs []string `json:"txs"`
@@ -14853,6 +18164,14 @@ type __DeleteSchemaInput struct {
 
 // GetSchema returns __DeleteSchemaInput.Schema, and is useful for accessing the field via an interface.
 func (v *__DeleteSchemaInput) GetSchema() SchemaMatchInput { return v.Schema }
+
+// __DeleteWebhookSubscriptionInput is used internally by genqlient
+type __DeleteWebhookSubscriptionInput struct {
+	Id string `json:"id"`
+}
+
+// GetId returns __DeleteWebhookSubscriptionInput.Id, and is useful for accessing the field via an interface.
+func (v *__DeleteWebhookSubscriptionInput) GetId() string { return v.Id }
 
 // __GetAccountDataMigrationsInput is used internally by genqlient
 type __GetAccountDataMigrationsInput struct {
@@ -15094,6 +18413,14 @@ func (v *__GetPaymentMethodSetupInput) GetIk() string { return v.Ik }
 // GetLedgerIk returns __GetPaymentMethodSetupInput.LedgerIk, and is useful for accessing the field via an interface.
 func (v *__GetPaymentMethodSetupInput) GetLedgerIk() string { return v.LedgerIk }
 
+// __GetPaymentRouteInput is used internally by genqlient
+type __GetPaymentRouteInput struct {
+	PaymentRoute PaymentRouteMatchInput `json:"paymentRoute"`
+}
+
+// GetPaymentRoute returns __GetPaymentRouteInput.PaymentRoute, and is useful for accessing the field via an interface.
+func (v *__GetPaymentRouteInput) GetPaymentRoute() PaymentRouteMatchInput { return v.PaymentRoute }
+
 // __GetSchemaInput is used internally by genqlient
 type __GetSchemaInput struct {
 	Key     string `json:"key"`
@@ -15300,6 +18627,30 @@ func (v *__ListMultiCurrencyLedgerAccountBalancesInput) GetBalancesConsistencyMo
 	return v.BalancesConsistencyMode
 }
 
+// __ListPaymentMethodsByOwnerInput is used internally by genqlient
+type __ListPaymentMethodsByOwnerInput struct {
+	Owner  OwnerFilter `json:"owner"`
+	After  *string     `json:"after"`
+	First  *int        `json:"first"`
+	Before *string     `json:"before"`
+	Last   *int        `json:"last"`
+}
+
+// GetOwner returns __ListPaymentMethodsByOwnerInput.Owner, and is useful for accessing the field via an interface.
+func (v *__ListPaymentMethodsByOwnerInput) GetOwner() OwnerFilter { return v.Owner }
+
+// GetAfter returns __ListPaymentMethodsByOwnerInput.After, and is useful for accessing the field via an interface.
+func (v *__ListPaymentMethodsByOwnerInput) GetAfter() *string { return v.After }
+
+// GetFirst returns __ListPaymentMethodsByOwnerInput.First, and is useful for accessing the field via an interface.
+func (v *__ListPaymentMethodsByOwnerInput) GetFirst() *int { return v.First }
+
+// GetBefore returns __ListPaymentMethodsByOwnerInput.Before, and is useful for accessing the field via an interface.
+func (v *__ListPaymentMethodsByOwnerInput) GetBefore() *string { return v.Before }
+
+// GetLast returns __ListPaymentMethodsByOwnerInput.Last, and is useful for accessing the field via an interface.
+func (v *__ListPaymentMethodsByOwnerInput) GetLast() *int { return v.Last }
+
 // __ListPaymentMethodsInput is used internally by genqlient
 type __ListPaymentMethodsInput struct {
 	Email    string  `json:"email"`
@@ -15352,6 +18703,18 @@ func (v *__ListPaymentsInput) GetBefore() *string { return v.Before }
 // GetFilter returns __ListPaymentsInput.Filter, and is useful for accessing the field via an interface.
 func (v *__ListPaymentsInput) GetFilter() *PaymentsFilterSet { return v.Filter }
 
+// __ListWebhookSubscriptionsInput is used internally by genqlient
+type __ListWebhookSubscriptionsInput struct {
+	After *string `json:"after"`
+	First *int    `json:"first"`
+}
+
+// GetAfter returns __ListWebhookSubscriptionsInput.After, and is useful for accessing the field via an interface.
+func (v *__ListWebhookSubscriptionsInput) GetAfter() *string { return v.After }
+
+// GetFirst returns __ListWebhookSubscriptionsInput.First, and is useful for accessing the field via an interface.
+func (v *__ListWebhookSubscriptionsInput) GetFirst() *int { return v.First }
+
 // __MigrateLedgerEntryInput is used internally by genqlient
 type __MigrateLedgerEntryInput struct {
 	Id             string           `json:"id"`
@@ -15363,6 +18726,26 @@ func (v *__MigrateLedgerEntryInput) GetId() string { return v.Id }
 
 // GetNewLedgerEntry returns __MigrateLedgerEntryInput.NewLedgerEntry, and is useful for accessing the field via an interface.
 func (v *__MigrateLedgerEntryInput) GetNewLedgerEntry() LedgerEntryInput { return v.NewLedgerEntry }
+
+// __ReconcilePaymentInput is used internally by genqlient
+type __ReconcilePaymentInput struct {
+	Payment     PaymentMatchInput `json:"payment"`
+	PaymentType string            `json:"paymentType"`
+	TypeVersion int               `json:"typeVersion"`
+	Parameters  *json.RawMessage  `json:"parameters"`
+}
+
+// GetPayment returns __ReconcilePaymentInput.Payment, and is useful for accessing the field via an interface.
+func (v *__ReconcilePaymentInput) GetPayment() PaymentMatchInput { return v.Payment }
+
+// GetPaymentType returns __ReconcilePaymentInput.PaymentType, and is useful for accessing the field via an interface.
+func (v *__ReconcilePaymentInput) GetPaymentType() string { return v.PaymentType }
+
+// GetTypeVersion returns __ReconcilePaymentInput.TypeVersion, and is useful for accessing the field via an interface.
+func (v *__ReconcilePaymentInput) GetTypeVersion() int { return v.TypeVersion }
+
+// GetParameters returns __ReconcilePaymentInput.Parameters, and is useful for accessing the field via an interface.
+func (v *__ReconcilePaymentInput) GetParameters() *json.RawMessage { return v.Parameters }
 
 // __ReconcileTxInput is used internally by genqlient
 type __ReconcileTxInput struct {
@@ -15471,6 +18854,18 @@ type __ReverseLedgerEntryInput struct {
 
 // GetId returns __ReverseLedgerEntryInput.Id, and is useful for accessing the field via an interface.
 func (v *__ReverseLedgerEntryInput) GetId() string { return v.Id }
+
+// __SimulatePaymentInput is used internally by genqlient
+type __SimulatePaymentInput struct {
+	Ik      string               `json:"ik"`
+	Payment SimulatePaymentInput `json:"payment"`
+}
+
+// GetIk returns __SimulatePaymentInput.Ik, and is useful for accessing the field via an interface.
+func (v *__SimulatePaymentInput) GetIk() string { return v.Ik }
+
+// GetPayment returns __SimulatePaymentInput.Payment, and is useful for accessing the field via an interface.
+func (v *__SimulatePaymentInput) GetPayment() SimulatePaymentInput { return v.Payment }
 
 // __StoreSchemaInput is used internally by genqlient
 type __StoreSchemaInput struct {
@@ -15969,6 +19364,7 @@ mutation CreatePayment ($ik: SafeString!, $ledgerIk: SafeString!, $paymentType: 
 				currency {
 					code
 				}
+				rail
 				refundedAmount
 				refunds {
 					nodes {
@@ -16092,6 +19488,122 @@ func CreatePaymentMethodSetup(
 	}
 
 	data_ = &CreatePaymentMethodSetupResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by CreatePaymentRoute.
+const CreatePaymentRoute_Operation = `
+mutation CreatePaymentRoute ($ik: SafeString!, $ledger: LedgerMatchInput!, $paymentRoute: CreatePaymentRouteInput!) {
+	createPaymentRoute(ik: $ik, ledger: $ledger, paymentRoute: $paymentRoute) {
+		__typename
+		... on CreatePaymentRouteResult {
+			isIkReplay
+			paymentRoute {
+				id
+				ik
+				status
+				type
+				typeVersion
+				parameters
+				created
+				tags {
+					key
+					value
+				}
+			}
+		}
+		... on BadRequestError {
+			code
+			message
+			retryable
+		}
+		... on InternalError {
+			code
+			message
+			retryable
+		}
+	}
+}
+`
+
+func CreatePaymentRoute(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ik string,
+	ledger LedgerMatchInput,
+	paymentRoute CreatePaymentRouteInput,
+) (data_ *CreatePaymentRouteResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "CreatePaymentRoute",
+		Query:  CreatePaymentRoute_Operation,
+		Variables: &__CreatePaymentRouteInput{
+			Ik:           ik,
+			Ledger:       ledger,
+			PaymentRoute: paymentRoute,
+		},
+	}
+
+	data_ = &CreatePaymentRouteResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by CreateWebhookSubscription.
+const CreateWebhookSubscription_Operation = `
+mutation CreateWebhookSubscription ($url: String!) {
+	createWebhookSubscription(input: {url:$url}) {
+		__typename
+		... on CreateWebhookSubscriptionResult {
+			signingSecret
+			subscription {
+				id
+				url
+				created
+			}
+		}
+		... on BadRequestError {
+			code
+			message
+			retryable
+		}
+		... on InternalError {
+			code
+			message
+			retryable
+		}
+	}
+}
+`
+
+func CreateWebhookSubscription(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	url string,
+) (data_ *CreateWebhookSubscriptionResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "CreateWebhookSubscription",
+		Query:  CreateWebhookSubscription_Operation,
+		Variables: &__CreateWebhookSubscriptionInput{
+			Url: url,
+		},
+	}
+
+	data_ = &CreateWebhookSubscriptionResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -16291,6 +19803,53 @@ func DeleteSchema(
 	}
 
 	data_ = &DeleteSchemaResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by DeleteWebhookSubscription.
+const DeleteWebhookSubscription_Operation = `
+mutation DeleteWebhookSubscription ($id: ID!) {
+	deleteWebhookSubscription(id: $id) {
+		__typename
+		... on DeleteWebhookSubscriptionResult {
+			success
+		}
+		... on BadRequestError {
+			code
+			message
+			retryable
+		}
+		... on InternalError {
+			code
+			message
+			retryable
+		}
+	}
+}
+`
+
+func DeleteWebhookSubscription(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	id string,
+) (data_ *DeleteWebhookSubscriptionResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "DeleteWebhookSubscription",
+		Query:  DeleteWebhookSubscription_Operation,
+		Variables: &__DeleteWebhookSubscriptionInput{
+			Id: id,
+		},
+	}
+
+	data_ = &DeleteWebhookSubscriptionResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -16826,6 +20385,7 @@ query GetPayment ($ik: SafeString!, $ledgerIk: SafeString!) {
 			name
 			precision
 		}
+		rail
 		status
 		type
 		typeVersion
@@ -16885,6 +20445,10 @@ query GetPaymentMethod ($id: ID!) {
 			last4
 			expiryMonth
 			expiryYear
+		}
+		... on BankAccountPaymentMethod {
+			bankName
+			last4
 		}
 	}
 }
@@ -16959,6 +20523,55 @@ func GetPaymentMethodSetup(
 	}
 
 	data_ = &GetPaymentMethodSetupResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by GetPaymentRoute.
+const GetPaymentRoute_Operation = `
+query GetPaymentRoute ($paymentRoute: PaymentRouteMatchInput!) {
+	paymentRoute(paymentRoute: $paymentRoute) {
+		id
+		ik
+		status
+		type
+		typeVersion
+		parameters
+		created
+		tags {
+			key
+			value
+		}
+		achReceivingDetails {
+			accountNumber
+			routingNumber
+			bankName
+		}
+	}
+}
+`
+
+func GetPaymentRoute(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	paymentRoute PaymentRouteMatchInput,
+) (data_ *GetPaymentRouteResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetPaymentRoute",
+		Query:  GetPaymentRoute_Operation,
+		Variables: &__GetPaymentRouteInput{
+			PaymentRoute: paymentRoute,
+		},
+	}
+
+	data_ = &GetPaymentRouteResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -17457,7 +21070,7 @@ func ListMultiCurrencyLedgerAccountBalances(
 // The query executed by ListPaymentMethods.
 const ListPaymentMethods_Operation = `
 query ListPaymentMethods ($email: String!, $ledgerIk: SafeString!, $after: String, $first: Int, $before: String, $last: Int) {
-	paymentMethods(filter: {user:{email:{equalTo:$email},ledger:{ik:$ledgerIk}}}, after: $after, first: $first, before: $before, last: $last) {
+	paymentMethods(filter: {owner:{user:{email:{equalTo:$email},ledger:{ik:$ledgerIk}}}}, after: $after, first: $first, before: $before, last: $last) {
 		nodes {
 			__typename
 			id
@@ -17514,6 +21127,68 @@ func ListPaymentMethods(
 	return data_, err_
 }
 
+// The query executed by ListPaymentMethodsByOwner.
+const ListPaymentMethodsByOwner_Operation = `
+query ListPaymentMethodsByOwner ($owner: OwnerFilter!, $after: String, $first: Int, $before: String, $last: Int) {
+	paymentMethods(filter: {owner:$owner}, after: $after, first: $first, before: $before, last: $last) {
+		nodes {
+			__typename
+			id
+			created
+			... on CardPaymentMethod {
+				brand
+				last4
+				expiryMonth
+				expiryYear
+			}
+			... on BankAccountPaymentMethod {
+				bankName
+				last4
+			}
+		}
+		pageInfo {
+			hasNextPage
+			endCursor
+			hasPreviousPage
+			startCursor
+		}
+	}
+}
+`
+
+func ListPaymentMethodsByOwner(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	owner OwnerFilter,
+	after *string,
+	first *int,
+	before *string,
+	last *int,
+) (data_ *ListPaymentMethodsByOwnerResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ListPaymentMethodsByOwner",
+		Query:  ListPaymentMethodsByOwner_Operation,
+		Variables: &__ListPaymentMethodsByOwnerInput{
+			Owner:  owner,
+			After:  after,
+			First:  first,
+			Before: before,
+			Last:   last,
+		},
+	}
+
+	data_ = &ListPaymentMethodsByOwnerResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by ListPayments.
 const ListPayments_Operation = `
 query ListPayments ($ledgerIk: SafeString!, $after: String, $first: Int, $before: String, $filter: PaymentsFilterSet) {
@@ -17526,6 +21201,7 @@ query ListPayments ($ledgerIk: SafeString!, $after: String, $first: Int, $before
 				currency {
 					code
 				}
+				rail
 				status
 				type
 				typeVersion
@@ -17574,6 +21250,50 @@ func ListPayments(
 	}
 
 	data_ = &ListPaymentsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by ListWebhookSubscriptions.
+const ListWebhookSubscriptions_Operation = `
+query ListWebhookSubscriptions ($after: String, $first: Int) {
+	webhookSubscriptions(after: $after, first: $first) {
+		nodes {
+			id
+			url
+			created
+		}
+		pageInfo {
+			hasNextPage
+			endCursor
+		}
+	}
+}
+`
+
+func ListWebhookSubscriptions(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	after *string,
+	first *int,
+) (data_ *ListWebhookSubscriptionsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ListWebhookSubscriptions",
+		Query:  ListWebhookSubscriptions_Operation,
+		Variables: &__ListWebhookSubscriptionsInput{
+			After: after,
+			First: first,
+		},
+	}
+
+	data_ = &ListWebhookSubscriptionsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -17680,6 +21400,125 @@ func MigrateLedgerEntry(
 	}
 
 	data_ = &MigrateLedgerEntryResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by ReconcilePayment.
+const ReconcilePayment_Operation = `
+mutation ReconcilePayment ($payment: PaymentMatchInput!, $paymentType: SafeString!, $typeVersion: Int!, $parameters: JSON) {
+	reconcilePayment(payment: $payment, paymentType: $paymentType, typeVersion: $typeVersion, parameters: $parameters) {
+		__typename
+		... on ReconcilePaymentResult {
+			isIkReplay
+			payment {
+				id
+				ik
+				status
+				type
+				typeVersion
+				amount
+				currency {
+					code
+				}
+				rail
+			}
+			newLedgerEntry {
+				ik
+				id
+				created
+				posted
+				type
+				description
+				hidden
+				lines {
+					nodes {
+						id
+						amount
+						account {
+							path
+						}
+					}
+				}
+			}
+			reversedLedgerEntry {
+				ik
+				id
+				created
+				posted
+				type
+				description
+				hidden
+				lines {
+					nodes {
+						id
+						amount
+						account {
+							path
+						}
+					}
+				}
+			}
+			reversingLedgerEntry {
+				ik
+				id
+				created
+				posted
+				type
+				description
+				hidden
+				lines {
+					nodes {
+						id
+						amount
+						account {
+							path
+						}
+					}
+				}
+			}
+		}
+		... on BadRequestError {
+			code
+			message
+			retryable
+		}
+		... on InternalError {
+			code
+			message
+			retryable
+		}
+	}
+}
+`
+
+func ReconcilePayment(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	payment PaymentMatchInput,
+	paymentType string,
+	typeVersion int,
+	parameters *json.RawMessage,
+) (data_ *ReconcilePaymentResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ReconcilePayment",
+		Query:  ReconcilePayment_Operation,
+		Variables: &__ReconcilePaymentInput{
+			Payment:     payment,
+			PaymentType: paymentType,
+			TypeVersion: typeVersion,
+			Parameters:  parameters,
+		},
+	}
+
+	data_ = &ReconcilePaymentResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -17858,6 +21697,7 @@ mutation RefundPayment ($ik: SafeString!, $paymentIk: SafeString!, $ledgerIk: Sa
 				currency {
 					code
 				}
+				rail
 				refundedAmount
 				refunds {
 					nodes {
@@ -17925,6 +21765,7 @@ mutation RetryPayment ($attemptIk: SafeString!, $paymentIk: SafeString!, $ledger
 		... on RetryPaymentResult {
 			isIkReplay
 			attempt {
+				__typename
 				id
 				status
 			}
@@ -17937,6 +21778,7 @@ mutation RetryPayment ($attemptIk: SafeString!, $paymentIk: SafeString!, $ledger
 				currency {
 					code
 				}
+				rail
 				refundedAmount
 				refunds {
 					nodes {
@@ -18066,6 +21908,55 @@ func ReverseLedgerEntry(
 	}
 
 	data_ = &ReverseLedgerEntryResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by SimulatePayment.
+const SimulatePayment_Operation = `
+mutation SimulatePayment ($ik: SafeString!, $payment: SimulatePaymentInput!) {
+	simulatePayment(ik: $ik, payment: $payment) {
+		__typename
+		... on SimulatePaymentResult {
+			status
+		}
+		... on BadRequestError {
+			code
+			message
+			retryable
+		}
+		... on InternalError {
+			code
+			message
+			retryable
+		}
+	}
+}
+`
+
+func SimulatePayment(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ik string,
+	payment SimulatePaymentInput,
+) (data_ *SimulatePaymentResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SimulatePayment",
+		Query:  SimulatePayment_Operation,
+		Variables: &__SimulatePaymentInput{
+			Ik:      ik,
+			Payment: payment,
+		},
+	}
+
+	data_ = &SimulatePaymentResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
