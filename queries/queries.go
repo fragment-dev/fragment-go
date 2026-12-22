@@ -3576,6 +3576,7 @@ const (
 	CurrencyCodeCdf     CurrencyCode = "CDF"
 	CurrencyCodeChf     CurrencyCode = "CHF"
 	CurrencyCodeClp     CurrencyCode = "CLP"
+	CurrencyCodeCnh     CurrencyCode = "CNH"
 	CurrencyCodeCny     CurrencyCode = "CNY"
 	CurrencyCodeCop     CurrencyCode = "COP"
 	CurrencyCodeCrc     CurrencyCode = "CRC"
@@ -3759,6 +3760,7 @@ var AllCurrencyCode = []CurrencyCode{
 	CurrencyCodeCdf,
 	CurrencyCodeChf,
 	CurrencyCodeClp,
+	CurrencyCodeCnh,
 	CurrencyCodeCny,
 	CurrencyCodeCop,
 	CurrencyCodeCrc,
@@ -7248,6 +7250,10 @@ type GetPaymentPayment struct {
 	RefundedAmount string `json:"refundedAmount"`
 	// The Payment's refunds, newest first.
 	Refunds GetPaymentPaymentRefundsPaymentRefundsConnection `json:"refunds"`
+	// The statement descriptor reported by the payment provider. Null when unavailable.
+	StatementDescriptor *string `json:"statementDescriptor"`
+	// The Payment Route this Payment arrived on. Null on a Payment that did not arrive on a Payment Route.
+	PaymentRoute *GetPaymentPaymentPaymentRoute `json:"paymentRoute"`
 }
 
 // GetId returns GetPaymentPayment.Id, and is useful for accessing the field via an interface.
@@ -7291,6 +7297,12 @@ func (v *GetPaymentPayment) GetRefunds() GetPaymentPaymentRefundsPaymentRefundsC
 	return v.Refunds
 }
 
+// GetStatementDescriptor returns GetPaymentPayment.StatementDescriptor, and is useful for accessing the field via an interface.
+func (v *GetPaymentPayment) GetStatementDescriptor() *string { return v.StatementDescriptor }
+
+// GetPaymentRoute returns GetPaymentPayment.PaymentRoute, and is useful for accessing the field via an interface.
+func (v *GetPaymentPayment) GetPaymentRoute() *GetPaymentPaymentPaymentRoute { return v.PaymentRoute }
+
 // GetPaymentPaymentCurrency includes the requested fields of the GraphQL type PaymentCurrency.
 // The GraphQL type's documentation follows.
 //
@@ -7312,6 +7324,57 @@ func (v *GetPaymentPaymentCurrency) GetName() string { return v.Name }
 
 // GetPrecision returns GetPaymentPaymentCurrency.Precision, and is useful for accessing the field via an interface.
 func (v *GetPaymentPaymentCurrency) GetPrecision() int { return v.Precision }
+
+// GetPaymentPaymentPaymentRoute includes the requested fields of the GraphQL type PaymentRoute.
+// The GraphQL type's documentation follows.
+//
+// A destination for funds sent into a payment account, with its own bank details.
+type GetPaymentPaymentPaymentRoute struct {
+	// The FRAGMENT ID of this Payment Route.
+	Id string `json:"id"`
+	// The [Idempotency Key](https://fragment.dev/api-reference/api-overview#idempotency) this Payment Route was created with.
+	Ik string `json:"ik"`
+	// The type of this Payment Route. It is a Route Type in the Schema linked to the Ledger.
+	Type string `json:"type"`
+	// The version of the Route Type.
+	TypeVersion int `json:"typeVersion"`
+	// The set of tags attached to this Payment Route, resolved from the parameters when it was created.
+	Tags []GetPaymentPaymentPaymentRouteTagsPaymentRouteTag `json:"tags"`
+}
+
+// GetId returns GetPaymentPaymentPaymentRoute.Id, and is useful for accessing the field via an interface.
+func (v *GetPaymentPaymentPaymentRoute) GetId() string { return v.Id }
+
+// GetIk returns GetPaymentPaymentPaymentRoute.Ik, and is useful for accessing the field via an interface.
+func (v *GetPaymentPaymentPaymentRoute) GetIk() string { return v.Ik }
+
+// GetType returns GetPaymentPaymentPaymentRoute.Type, and is useful for accessing the field via an interface.
+func (v *GetPaymentPaymentPaymentRoute) GetType() string { return v.Type }
+
+// GetTypeVersion returns GetPaymentPaymentPaymentRoute.TypeVersion, and is useful for accessing the field via an interface.
+func (v *GetPaymentPaymentPaymentRoute) GetTypeVersion() int { return v.TypeVersion }
+
+// GetTags returns GetPaymentPaymentPaymentRoute.Tags, and is useful for accessing the field via an interface.
+func (v *GetPaymentPaymentPaymentRoute) GetTags() []GetPaymentPaymentPaymentRouteTagsPaymentRouteTag {
+	return v.Tags
+}
+
+// GetPaymentPaymentPaymentRouteTagsPaymentRouteTag includes the requested fields of the GraphQL type PaymentRouteTag.
+// The GraphQL type's documentation follows.
+//
+// A tag on a Payment Route.
+type GetPaymentPaymentPaymentRouteTagsPaymentRouteTag struct {
+	// The key of this tag.
+	Key string `json:"key"`
+	// The value associated with this tag's key.
+	Value string `json:"value"`
+}
+
+// GetKey returns GetPaymentPaymentPaymentRouteTagsPaymentRouteTag.Key, and is useful for accessing the field via an interface.
+func (v *GetPaymentPaymentPaymentRouteTagsPaymentRouteTag) GetKey() string { return v.Key }
+
+// GetValue returns GetPaymentPaymentPaymentRouteTagsPaymentRouteTag.Value, and is useful for accessing the field via an interface.
+func (v *GetPaymentPaymentPaymentRouteTagsPaymentRouteTag) GetValue() string { return v.Value }
 
 // GetPaymentPaymentRefundsPaymentRefundsConnection includes the requested fields of the GraphQL type PaymentRefundsConnection.
 // The GraphQL type's documentation follows.
@@ -10205,6 +10268,10 @@ type ListPaymentsLedgerPaymentsPaymentsConnectionNodesPayment struct {
 	RefundedAmount string `json:"refundedAmount"`
 	// The Payment's refunds, newest first.
 	Refunds ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentRefundsPaymentRefundsConnection `json:"refunds"`
+	// The statement descriptor reported by the payment provider. Null when unavailable.
+	StatementDescriptor *string `json:"statementDescriptor"`
+	// The Payment Route this Payment arrived on. Null on a Payment that did not arrive on a Payment Route.
+	PaymentRoute *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRoute `json:"paymentRoute"`
 }
 
 // GetId returns ListPaymentsLedgerPaymentsPaymentsConnectionNodesPayment.Id, and is useful for accessing the field via an interface.
@@ -10256,6 +10323,16 @@ func (v *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPayment) GetRefunds() 
 	return v.Refunds
 }
 
+// GetStatementDescriptor returns ListPaymentsLedgerPaymentsPaymentsConnectionNodesPayment.StatementDescriptor, and is useful for accessing the field via an interface.
+func (v *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPayment) GetStatementDescriptor() *string {
+	return v.StatementDescriptor
+}
+
+// GetPaymentRoute returns ListPaymentsLedgerPaymentsPaymentsConnectionNodesPayment.PaymentRoute, and is useful for accessing the field via an interface.
+func (v *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPayment) GetPaymentRoute() *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRoute {
+	return v.PaymentRoute
+}
+
 // ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentCurrency includes the requested fields of the GraphQL type PaymentCurrency.
 // The GraphQL type's documentation follows.
 //
@@ -10268,6 +10345,69 @@ type ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentCurrency struct {
 // GetCode returns ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentCurrency.Code, and is useful for accessing the field via an interface.
 func (v *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentCurrency) GetCode() PaymentCurrencyCode {
 	return v.Code
+}
+
+// ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRoute includes the requested fields of the GraphQL type PaymentRoute.
+// The GraphQL type's documentation follows.
+//
+// A destination for funds sent into a payment account, with its own bank details.
+type ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRoute struct {
+	// The FRAGMENT ID of this Payment Route.
+	Id string `json:"id"`
+	// The [Idempotency Key](https://fragment.dev/api-reference/api-overview#idempotency) this Payment Route was created with.
+	Ik string `json:"ik"`
+	// The type of this Payment Route. It is a Route Type in the Schema linked to the Ledger.
+	Type string `json:"type"`
+	// The version of the Route Type.
+	TypeVersion int `json:"typeVersion"`
+	// The set of tags attached to this Payment Route, resolved from the parameters when it was created.
+	Tags []ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRouteTagsPaymentRouteTag `json:"tags"`
+}
+
+// GetId returns ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRoute.Id, and is useful for accessing the field via an interface.
+func (v *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRoute) GetId() string {
+	return v.Id
+}
+
+// GetIk returns ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRoute.Ik, and is useful for accessing the field via an interface.
+func (v *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRoute) GetIk() string {
+	return v.Ik
+}
+
+// GetType returns ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRoute.Type, and is useful for accessing the field via an interface.
+func (v *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRoute) GetType() string {
+	return v.Type
+}
+
+// GetTypeVersion returns ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRoute.TypeVersion, and is useful for accessing the field via an interface.
+func (v *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRoute) GetTypeVersion() int {
+	return v.TypeVersion
+}
+
+// GetTags returns ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRoute.Tags, and is useful for accessing the field via an interface.
+func (v *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRoute) GetTags() []ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRouteTagsPaymentRouteTag {
+	return v.Tags
+}
+
+// ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRouteTagsPaymentRouteTag includes the requested fields of the GraphQL type PaymentRouteTag.
+// The GraphQL type's documentation follows.
+//
+// A tag on a Payment Route.
+type ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRouteTagsPaymentRouteTag struct {
+	// The key of this tag.
+	Key string `json:"key"`
+	// The value associated with this tag's key.
+	Value string `json:"value"`
+}
+
+// GetKey returns ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRouteTagsPaymentRouteTag.Key, and is useful for accessing the field via an interface.
+func (v *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRouteTagsPaymentRouteTag) GetKey() string {
+	return v.Key
+}
+
+// GetValue returns ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRouteTagsPaymentRouteTag.Value, and is useful for accessing the field via an interface.
+func (v *ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentPaymentRouteTagsPaymentRouteTag) GetValue() string {
+	return v.Value
 }
 
 // ListPaymentsLedgerPaymentsPaymentsConnectionNodesPaymentRefundsPaymentRefundsConnection includes the requested fields of the GraphQL type PaymentRefundsConnection.
@@ -14169,14 +14309,14 @@ func (v *SceneEntryInput) GetType() string { return v.Type }
 func (v *SceneEntryInput) GetTypeVersion() *int { return v.TypeVersion }
 
 type SceneEventInput struct {
-	// A free-text explanation of this scenario step.
+	// A description of the step. Flow verification flags missing or blank descriptions.
 	Description *string `json:"description"`
+	// The external counterparty to a cash movement. Set only on ordinary entry events. Payment events inherit it from the simulated Payment.
+	Entity *string `json:"entity"`
 	// The simulated Ledger Entry. Required when eventType is `entry`.
 	Entry *SceneEntryInput `json:"entry"`
 	// The type of the Scene Event.
 	EventType SceneEventType `json:"eventType"`
-	// EXPERIMENTAL: Funds-flow steps for this scenario step, in integer minor units or parameter references.
-	FlowTransition *SceneFlowTransitionInput `json:"flowTransition"`
 	// The simulated Payment lifecycle transition. Required when eventType is `payment`.
 	Payment *ScenePaymentEventInput `json:"payment"`
 }
@@ -14184,14 +14324,14 @@ type SceneEventInput struct {
 // GetDescription returns SceneEventInput.Description, and is useful for accessing the field via an interface.
 func (v *SceneEventInput) GetDescription() *string { return v.Description }
 
+// GetEntity returns SceneEventInput.Entity, and is useful for accessing the field via an interface.
+func (v *SceneEventInput) GetEntity() *string { return v.Entity }
+
 // GetEntry returns SceneEventInput.Entry, and is useful for accessing the field via an interface.
 func (v *SceneEventInput) GetEntry() *SceneEntryInput { return v.Entry }
 
 // GetEventType returns SceneEventInput.EventType, and is useful for accessing the field via an interface.
 func (v *SceneEventInput) GetEventType() SceneEventType { return v.EventType }
-
-// GetFlowTransition returns SceneEventInput.FlowTransition, and is useful for accessing the field via an interface.
-func (v *SceneEventInput) GetFlowTransition() *SceneFlowTransitionInput { return v.FlowTransition }
 
 // GetPayment returns SceneEventInput.Payment, and is useful for accessing the field via an interface.
 func (v *SceneEventInput) GetPayment() *ScenePaymentEventInput { return v.Payment }
@@ -14210,82 +14350,6 @@ var AllSceneEventType = []SceneEventType{
 	SceneEventTypeEntry,
 	SceneEventTypePayment,
 }
-
-// EXPERIMENTAL: The currency of a flow step.
-type SceneFlowCurrencyInput struct {
-	Code             CurrencyCode `json:"code"`
-	CustomCurrencyId *string      `json:"customCurrencyId"`
-}
-
-// GetCode returns SceneFlowCurrencyInput.Code, and is useful for accessing the field via an interface.
-func (v *SceneFlowCurrencyInput) GetCode() CurrencyCode { return v.Code }
-
-// GetCustomCurrencyId returns SceneFlowCurrencyInput.CustomCurrencyId, and is useful for accessing the field via an interface.
-func (v *SceneFlowCurrencyInput) GetCustomCurrencyId() *string { return v.CustomCurrencyId }
-
-// EXPERIMENTAL: An entity, or one named account inside an entity.
-type SceneFlowEndpointInput struct {
-	// A named flow account. Required at both ends of a transfer within one entity; optional for transfers between entities.
-	Account *string `json:"account"`
-	// The entity key.
-	Entity string `json:"entity"`
-}
-
-// GetAccount returns SceneFlowEndpointInput.Account, and is useful for accessing the field via an interface.
-func (v *SceneFlowEndpointInput) GetAccount() *string { return v.Account }
-
-// GetEntity returns SceneFlowEndpointInput.Entity, and is useful for accessing the field via an interface.
-func (v *SceneFlowEndpointInput) GetEntity() string { return v.Entity }
-
-// EXPERIMENTAL: A transfer between entities or accounts within one entity.
-type SceneFlowStepInput struct {
-	// Nonnegative integer minor units or a scenario parameter reference.
-	Amount string `json:"amount"`
-	// The currency of the displayed amounts.
-	Currency SceneFlowCurrencyInput `json:"currency"`
-	// The source of a transfer.
-	From SceneFlowEndpointInput `json:"from"`
-	// The destination of a transfer.
-	To SceneFlowEndpointInput `json:"to"`
-	// The kind of step.
-	Type SceneFlowStepKind `json:"type"`
-}
-
-// GetAmount returns SceneFlowStepInput.Amount, and is useful for accessing the field via an interface.
-func (v *SceneFlowStepInput) GetAmount() string { return v.Amount }
-
-// GetCurrency returns SceneFlowStepInput.Currency, and is useful for accessing the field via an interface.
-func (v *SceneFlowStepInput) GetCurrency() SceneFlowCurrencyInput { return v.Currency }
-
-// GetFrom returns SceneFlowStepInput.From, and is useful for accessing the field via an interface.
-func (v *SceneFlowStepInput) GetFrom() SceneFlowEndpointInput { return v.From }
-
-// GetTo returns SceneFlowStepInput.To, and is useful for accessing the field via an interface.
-func (v *SceneFlowStepInput) GetTo() SceneFlowEndpointInput { return v.To }
-
-// GetType returns SceneFlowStepInput.Type, and is useful for accessing the field via an interface.
-func (v *SceneFlowStepInput) GetType() SceneFlowStepKind { return v.Type }
-
-// EXPERIMENTAL: The kind of a flow step.
-type SceneFlowStepKind string
-
-const (
-	// Moves funds between entities or accounts within one entity.
-	SceneFlowStepKindTransfer SceneFlowStepKind = "transfer"
-)
-
-var AllSceneFlowStepKind = []SceneFlowStepKind{
-	SceneFlowStepKindTransfer,
-}
-
-// EXPERIMENTAL: Display-only funds movement for a scenario step.
-type SceneFlowTransitionInput struct {
-	// The flow steps, applied in order.
-	Steps []SceneFlowStepInput `json:"steps"`
-}
-
-// GetSteps returns SceneFlowTransitionInput.Steps, and is useful for accessing the field via an interface.
-func (v *SceneFlowTransitionInput) GetSteps() []SceneFlowStepInput { return v.Steps }
 
 type SceneInput struct {
 	// The ordered simulated events that make up the Scene.
@@ -14324,6 +14388,8 @@ func (v *ScenePaymentEventInput) GetIk() string { return v.Ik }
 // reference it by `ik`, so one simulated Payment has exactly one set of
 // parameters.
 type ScenePaymentInput struct {
+	// The external counterparty for all cash movements of this simulated Payment.
+	Entity *string `json:"entity"`
 	// The Idempotency Key of the simulated Payment. Unique within the Scene.
 	Ik string `json:"ik"`
 	// Any parameters to be used as inputs to this simulated Payment.
@@ -14333,6 +14399,9 @@ type ScenePaymentInput struct {
 	// The version of the Payment Type.
 	TypeVersion *int `json:"typeVersion"`
 }
+
+// GetEntity returns ScenePaymentInput.Entity, and is useful for accessing the field via an interface.
+func (v *ScenePaymentInput) GetEntity() *string { return v.Entity }
 
 // GetIk returns ScenePaymentInput.Ik, and is useful for accessing the field via an interface.
 func (v *ScenePaymentInput) GetIk() string { return v.Ik }
@@ -14435,7 +14504,7 @@ func (v *SchemaExternalAccountMatchInput) GetLinkIk() *string { return v.LinkIk 
 // GetLinkType returns SchemaExternalAccountMatchInput.LinkType, and is useful for accessing the field via an interface.
 func (v *SchemaExternalAccountMatchInput) GetLinkType() *LinkType { return v.LinkType }
 
-// EXPERIMENTAL: An existing account displayed under an entity.
+// EXPERIMENTAL: An exact cash account path. List each account that receives postings separately.
 type SchemaFlowAccountInput struct {
 	// The account path, with instance values or scenario parameter placeholders for templates.
 	Path string `json:"path"`
@@ -14444,25 +14513,15 @@ type SchemaFlowAccountInput struct {
 // GetPath returns SchemaFlowAccountInput.Path, and is useful for accessing the field via an interface.
 func (v *SchemaFlowAccountInput) GetPath() string { return v.Path }
 
-// EXPERIMENTAL: An entity role, instantiated by scenario parameters.
+// EXPERIMENTAL: An external party in the flow.
 type SchemaFlowEntityInput struct {
-	// The account paths to display for this entity.
-	Accounts []SchemaFlowAccountInput `json:"accounts"`
-	// The scenario parameter identifying an instance, such as user_id for Alice.
-	IdentityParameter *string `json:"identityParameter"`
-	// A stable key for the entity role.
+	// A stable key for the party.
 	Key string `json:"key"`
-	// The display name of the role or static entity.
+	// The display name of the party.
 	Name string `json:"name"`
-	// Relationship to the ledger owner: senders appear left, receivers right. Required for every entity except the ledger entity.
-	Relationship *SchemaFlowRelationship `json:"relationship"`
+	// Senders appear on the left and receivers on the right. Cash movement determines arrow direction.
+	Relationship SchemaFlowRelationship `json:"relationship"`
 }
-
-// GetAccounts returns SchemaFlowEntityInput.Accounts, and is useful for accessing the field via an interface.
-func (v *SchemaFlowEntityInput) GetAccounts() []SchemaFlowAccountInput { return v.Accounts }
-
-// GetIdentityParameter returns SchemaFlowEntityInput.IdentityParameter, and is useful for accessing the field via an interface.
-func (v *SchemaFlowEntityInput) GetIdentityParameter() *string { return v.IdentityParameter }
 
 // GetKey returns SchemaFlowEntityInput.Key, and is useful for accessing the field via an interface.
 func (v *SchemaFlowEntityInput) GetKey() string { return v.Key }
@@ -14471,21 +14530,21 @@ func (v *SchemaFlowEntityInput) GetKey() string { return v.Key }
 func (v *SchemaFlowEntityInput) GetName() string { return v.Name }
 
 // GetRelationship returns SchemaFlowEntityInput.Relationship, and is useful for accessing the field via an interface.
-func (v *SchemaFlowEntityInput) GetRelationship() *SchemaFlowRelationship { return v.Relationship }
+func (v *SchemaFlowEntityInput) GetRelationship() SchemaFlowRelationship { return v.Relationship }
 
-// EXPERIMENTAL: Entities in a schema flow.
+// EXPERIMENTAL: Cash accounts and parties in the schema flow.
 type SchemaFlowInput struct {
-	// The entity roles and their associated accounts.
+	// The accounts used to calculate cash movement.
+	CashAccounts []SchemaFlowAccountInput `json:"cashAccounts"`
+	// External parties around the Schema.
 	Entities []SchemaFlowEntityInput `json:"entities"`
-	// EXPERIMENTAL: The entity whose ledger contains the chart of accounts.
-	LedgerEntity *string `json:"ledgerEntity"`
 }
+
+// GetCashAccounts returns SchemaFlowInput.CashAccounts, and is useful for accessing the field via an interface.
+func (v *SchemaFlowInput) GetCashAccounts() []SchemaFlowAccountInput { return v.CashAccounts }
 
 // GetEntities returns SchemaFlowInput.Entities, and is useful for accessing the field via an interface.
 func (v *SchemaFlowInput) GetEntities() []SchemaFlowEntityInput { return v.Entities }
-
-// GetLedgerEntity returns SchemaFlowInput.LedgerEntity, and is useful for accessing the field via an interface.
-func (v *SchemaFlowInput) GetLedgerEntity() *string { return v.LedgerEntity }
 
 // EXPERIMENTAL: An entity relationship to the ledger owner.
 type SchemaFlowRelationship string
@@ -14506,7 +14565,7 @@ type SchemaInput struct {
 	ChartOfAccounts ChartOfAccountsInput `json:"chartOfAccounts"`
 	// The consistency configuration for this Schema.
 	ConsistencyConfig *SchemaConsistencyConfigInput `json:"consistencyConfig"`
-	// EXPERIMENTAL: Entities and account relationships for the optional schema flow.
+	// EXPERIMENTAL: Cash accounts and external parties for the optional schema flow.
 	Flow *SchemaFlowInput `json:"flow"`
 	// Any groups associated with this Schema.
 	Groups []GroupInput `json:"groups"`
@@ -20402,6 +20461,17 @@ query GetPayment ($ik: SafeString!, $ledgerIk: SafeString!) {
 				created
 			}
 		}
+		statementDescriptor
+		paymentRoute {
+			id
+			ik
+			type
+			typeVersion
+			tags {
+				key
+				value
+			}
+		}
 	}
 }
 `
@@ -21214,6 +21284,17 @@ query ListPayments ($ledgerIk: SafeString!, $after: String, $first: Int, $before
 						amount
 						status
 						created
+					}
+				}
+				statementDescriptor
+				paymentRoute {
+					id
+					ik
+					type
+					typeVersion
+					tags {
+						key
+						value
 					}
 				}
 			}
